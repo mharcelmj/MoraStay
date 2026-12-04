@@ -1,10 +1,10 @@
-// CrimsonStay — Boarding House Management System
+// MoraStay — Boarding House Management System
 // Paste into https://dbdiagram.io to generate a 300 DPI Crow's Foot ERD
 // Synchronized 1:1 with supabase/schema.sql (21 Strict 3NF Application Tables + Supabase auth.users)
 
-Project CrimsonStay_BHMS {
+Project MoraStay_BHMS {
   database_type: 'PostgreSQL'
-  Note: 'Strict 3NF Relational Database Schema for CrimsonStay Boarding House Management System (Supabase)'
+  Note: 'Strict 3NF Relational Database Schema for MoraStay Boarding House Management System (Supabase)'
 }
 
 // Supabase-managed Authentication Table (referenced 1:1 by public.profiles)
@@ -88,13 +88,14 @@ Table invoices {
   rent_amount numeric(10,2) [not null, note: 'CHECK (rent_amount >= 0)']
   utilities_amount numeric(10,2) [not null, default: 0, note: 'CHECK (utilities_amount >= 0)']
   status text [not null, default: 'unpaid', note: "unpaid | paid | overdue"]
-  payment_method text [note: "gcash | cash"]
-  payment_transaction_id text [note: 'External Payment API transaction ID']
+  payment_method text [note: "gcash | paymaya | card | grab_pay | qrph | xendit | paymongo | cash"]
+  payment_transaction_id text [note: 'Xendit / PayMongo / External Payment API transaction ID']
   paid_at timestamptz
   payment_reference text
   created_at timestamptz [not null, default: `now()`]
   Indexes {
     (lease_id, billing_month) [unique]
+    payment_transaction_id
   }
 }
 
