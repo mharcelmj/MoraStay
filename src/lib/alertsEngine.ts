@@ -92,7 +92,18 @@ export async function fetchSmartAlerts(user: Profile): Promise<SmartAlert[]> {
     }
     if (lease.status === 'active') {
       const daysLeft = daysBetween(lease.end_date, now);
-      if (daysLeft >= 0 && daysLeft <= 60) {
+      if (daysLeft < 0) {
+        alerts.push({
+          id: `alert-lease-expired-${lease.id}`,
+          category: 'lease',
+          severity: 'urgent',
+          title: `Lease Term Ended — Room ${lease.room_number}`,
+          message: `${isAdmin ? `${lease.tenant_name}'s` : 'Your'} active lease ended ${Math.abs(daysLeft)} day(s) ago on ${formatDate(lease.end_date)}. Renew the contract or mark it as Ended to free the room.`,
+          due_or_date: lease.end_date,
+          action_label: isAdmin ? 'Manage Lease' : 'View Lease',
+          action_to: '/leases',
+        });
+      } else if (daysLeft <= 60) {
         alerts.push({
           id: `alert-lease-expiring-${lease.id}`,
           category: 'lease',
