@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -18,13 +18,20 @@ export function Modal({
   maxWidthClass = 'max-w-lg',
   children,
 }: ModalProps) {
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -34,7 +41,7 @@ export function Modal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#280709]/60 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -44,7 +51,7 @@ export function Modal({
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#F3E2E2] bg-white px-6 py-4">
           <div>
-            <h2 id="modal-title" className="font-display text-lg font-bold text-[#1F1212]">
+            <h2 id={titleId} className="font-display text-lg font-bold text-[#1F1212]">
               {title}
             </h2>
             {subtitle && <p className="mt-0.5 text-xs text-[#6E4F4F]">{subtitle}</p>}
@@ -52,7 +59,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#7C5A5A] transition hover:bg-crimson-50 hover:text-crimson-700"
+            className="rounded-lg p-1.5 text-[#7C5A5A] transition hover:bg-crimson-50 hover:text-crimson-700 focus-visible:outline-2 focus-visible:outline-crimson-600"
             aria-label="Close modal"
           >
             <X className="h-5 w-5" />
