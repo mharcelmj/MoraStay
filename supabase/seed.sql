@@ -1,5 +1,5 @@
 -- ============================================================================
--- CrimsonStay — Boarding House Management System
+-- MoraStay — Boarding House Management System
 -- Sample Anonymized Seed Data (Run AFTER schema.sql in Supabase SQL Editor)
 -- ============================================================================
 -- Note: Demo user accounts should be registered via Supabase Auth UI or the
@@ -63,7 +63,7 @@ VALUES
   ('visitors', 'Visitor Hours & Registration Policy', 'Visitors are welcome in the ground-floor lounge and rooms from 8:00 AM to 9:00 PM. All visitors must sign the lobby logbook and present a valid ID. Overnight guests require written landlord approval.', TRUE, '2026-08-01', 2),
   ('noise', 'Quiet Study Hours (10:00 PM – 6:00 AM)', 'Keep music, calls, and hallway conversations at low volume during quiet hours so fellow students and working residents can rest and study undisturbed.', TRUE, '2026-08-01', 3),
   ('cleanliness', 'Room & Common Area Cleanliness', 'Dispose of segregated trash daily at the ground-floor bin area. Keep shared pantries, laundry bays, and hallways clear of shoes, boxes, and food waste.', TRUE, '2026-08-01', 4),
-  ('payments', 'Monthly Rent & Utility Due Date Policy', 'Monthly rent and utilities are due on or before the 5th of each month via GCash or Cash. Invoices unpaid 5 days past due incur follow-up notices.', TRUE, '2026-08-01', 5),
+  ('payments', 'Monthly Rent & Utility Due Date Policy', 'Monthly rent and utilities are due on or before the 5th of each month via Xendit Online Checkout (GCash, Maya, Card, GrabPay, QRPh) or Cash. Invoices unpaid 5 days past due incur follow-up notices.', TRUE, '2026-08-01', 5),
   ('safety', 'No Open-Flame Cooking or Unauthorized Appliances', 'Gas stoves, candles, and unapproved high-wattage heaters are prohibited inside sleeping quarters. Only induction cookers in designated studio kitchenettes are allowed.', TRUE, '2026-08-01', 6);
 
 -- Seed Emergency Information Hub Resources
