@@ -4,6 +4,7 @@ import {
   Banknote,
   CheckCircle2,
   CreditCard,
+  Download,
   Edit3,
   ExternalLink,
   Loader2,
@@ -50,6 +51,7 @@ import {
   type PaymentGatewayProvider,
 } from '../lib/paymentApi';
 import {
+  buildCsv,
   formatCurrency,
   formatDate,
   getCurrentBillingMonth,
@@ -556,6 +558,53 @@ export function InvoicesPage() {
     }
   };
 
+  const handleExportCsv = () => {
+    if (invoices.length === 0) {
+      showToast('No invoices to export for the current filter.', 'info');
+      return;
+    }
+    const csv = buildCsv(
+      [
+        'Billing Month',
+        'Room',
+        'Tenant',
+        'Tenant Email',
+        'Due Date',
+        'Rent (PHP)',
+        'Utilities (PHP)',
+        'Total (PHP)',
+        'Status',
+        'Payment Method',
+        'Reference No.',
+        'Transaction ID',
+        'Paid At',
+      ],
+      invoices.map((inv) => [
+        inv.billing_month,
+        `Room ${inv.room_number}`,
+        inv.tenant_name,
+        inv.tenant_email,
+        inv.due_date,
+        inv.rent_amount.toFixed(2),
+        inv.utilities_amount.toFixed(2),
+        inv.total_amount.toFixed(2),
+        inv.status,
+        inv.payment_method ? formatPaymentMethodLabel(inv.payment_method) : '',
+        inv.payment_reference ?? '',
+        inv.payment_transaction_id ?? '',
+        inv.paid_at ?? '',
+      ])
+    );
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `morastay-invoices-${getTodayIsoDate()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${invoices.length} invoice(s) to CSV.`);
+  };
+
   const totalCollected = invoices
     .filter((i) => i.status === 'paid')
     .reduce((sum, i) => sum + i.total_amount, 0);
@@ -608,6 +657,16 @@ export function InvoicesPage() {
                   : 'Checking Payment API...'}
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5CFCF] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#5C3D3D] shadow-xs transition hover:bg-crimson-50 hover:text-crimson-700"
+            title="Export filtered invoices to CSV"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
 
           {isAdmin && (
             <button
