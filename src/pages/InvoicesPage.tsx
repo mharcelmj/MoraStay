@@ -1148,7 +1148,7 @@ export function InvoicesPage() {
 
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-[#2E1A1A]">
-                      Mobile Number (Optional — pre-fills {gatewayLabel} checkout)
+                      Your Mobile Number (Optional — payer contact for {gatewayLabel})
                     </label>
                     <input
                       type="tel"
