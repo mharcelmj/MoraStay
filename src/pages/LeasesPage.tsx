@@ -19,7 +19,7 @@ import {
   fetchRoomsWithUtilities,
   updateLease,
 } from '../lib/api';
-import { formatCurrency, formatDate } from '../lib/format';
+import { formatCurrency, formatDate, getTodayIsoDate } from '../lib/format';
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StatusBadge } from '../components/StatusBadge';
@@ -77,14 +77,25 @@ export function LeasesPage() {
     loadData();
   }, [loadData]);
 
+  const getDefaultLeaseEndDate = (startIso: string) => {
+    const d = new Date(`${startIso}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return startIso;
+    d.setFullYear(d.getFullYear() + 1);
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+      d.getDate()
+    ).padStart(2, '0')}`;
+  };
+
   const openCreate = () => {
     const firstRoom = rooms.find((r) => r.status === 'available') ?? rooms[0];
+    const startDate = getTodayIsoDate();
     setEditingLease(null);
     setForm({
       tenant_id: isAdmin ? tenants[0]?.id ?? '' : user?.id ?? '',
       room_id: firstRoom?.id ?? '',
-      start_date: '2026-12-01',
-      end_date: '2027-11-30',
+      start_date: startDate,
+      end_date: getDefaultLeaseEndDate(startDate),
       monthly_rent: firstRoom?.monthly_rate ?? 5500,
       security_deposit: firstRoom?.monthly_rate ?? 5500,
       status: isAdmin ? 'active' : 'pending',
@@ -122,6 +133,10 @@ export function LeasesPage() {
     e.preventDefault();
     if (!form.room_id || !form.tenant_id) {
       showToast('Select both a room and tenant.', 'error');
+      return;
+    }
+    if (form.end_date <= form.start_date) {
+      showToast('Lease end date must be after the start date.', 'error');
       return;
     }
     setSaving(true);
@@ -489,6 +504,7 @@ export function LeasesPage() {
               <input
                 type="date"
                 value={form.end_date}
+                min={form.start_date}
                 onChange={(e) => setForm({ ...form, end_date: e.target.value })}
                 className="w-full rounded-xl border border-[#E5CFCF] px-3 py-2 text-sm outline-none focus:border-crimson-600"
                 required
