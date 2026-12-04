@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  CalendarPlus,
   CheckCircle2,
+  DoorOpen,
   Edit3,
   Plus,
   Search,
@@ -50,6 +52,7 @@ export function LeasesPage() {
   });
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Lease | null>(null);
+  const [endTarget, setEndTarget] = useState<Lease | null>(null);
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -159,6 +162,42 @@ export function LeasesPage() {
       await loadData();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to update status.', 'error');
+    }
+  };
+
+  const handleRenewOneYear = async (lease: Lease) => {
+    try {
+      const end = new Date(`${lease.end_date}T00:00:00`);
+      if (Number.isNaN(end.getTime())) {
+        showToast('Invalid current end date on this lease.', 'error');
+        return;
+      }
+      end.setFullYear(end.getFullYear() + 1);
+      const nextEnd = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(
+        end.getDate()
+      ).padStart(2, '0')}`;
+      await updateLease(lease.id, { end_date: nextEnd });
+      showToast(`Lease renewed! New end date for Room ${lease.room_number}: ${formatDate(nextEnd)}.`);
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to renew lease.', 'error');
+    }
+  };
+
+  const handleConfirmEndLease = async () => {
+    if (!endTarget) return;
+    setSaving(true);
+    try {
+      await updateLease(endTarget.id, { status: 'ended' });
+      showToast(
+        `Lease ended. Room ${endTarget.room_number} occupancy status has been synced automatically.`
+      );
+      setEndTarget(null);
+      await loadData();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to end lease.', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -308,6 +347,28 @@ export function LeasesPage() {
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Approve
                           </button>
+                        )}
+                        {isAdmin && lease.status === 'active' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleRenewOneYear(lease)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                              title="Extend lease end date by 1 year"
+                            >
+                              <CalendarPlus className="h-3.5 w-3.5" />
+                              Renew
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEndTarget(lease)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                              title="End lease and free room"
+                            >
+                              <DoorOpen className="h-3.5 w-3.5" />
+                              End
+                            </button>
+                          </>
                         )}
                         {!isAdmin && lease.status === 'pending' && (
                           <button
@@ -516,6 +577,16 @@ export function LeasesPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(endTarget)}
+        onClose={() => setEndTarget(null)}
+        onConfirm={handleConfirmEndLease}
+        loading={saving}
+        title={`End Lease for Room ${endTarget?.room_number ?? ''}?`}
+        message={`Mark ${endTarget?.tenant_name ?? 'this tenant'}'s lease as Ended? If no other active lease occupies Room ${endTarget?.room_number ?? ''}, the room will automatically switch back to Available.`}
+        confirmLabel="End Lease"
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
