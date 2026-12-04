@@ -1,15 +1,16 @@
-# CrimsonStay — Boarding House Management System (BHMS)
+# MoraStay — Boarding House Management System (BHMS)
 
-A full-stack **Boarding House Management System** built with **React + Vite + TypeScript + Tailwind CSS** and **Supabase (PostgreSQL + Auth + Row Level Security)** featuring a signature crimson-red hospitality UI.
+A full-stack **Boarding House Management System** built with **React + Vite + TypeScript + Tailwind CSS**, **Supabase (PostgreSQL + Auth + Row Level Security)**, **Xendit / PayMongo Hosted Checkout**, and **Google Gemini AI** featuring a signature crimson hospitality UI.
 
 Designed to fulfill both the **Web Development** and **Database Management** Unified Final Project requirements.
 
 ---
 
-## Live Deployment
+## Repository & Deployment
 
-- **Live Vercel URL**: `https://<your-app>.vercel.app` *(update after deploying to Vercel)*
-- **Database Platform**: Supabase PostgreSQL (3NF Schema + RLS + Views + Triggers)
+- **GitHub Repository**: [https://github.com/mharcelmj/MoraStay](https://github.com/mharcelmj/MoraStay)
+- **Database Platform**: Supabase PostgreSQL (21-Table Strict 3NF Schema + RLS + Views + Triggers)
+- **Payment Gateway**: Xendit v2 Hosted Invoice Checkout (GCash, Maya, Card, GrabPay, QRPh) + PayMongo fallback + Manual Cash
 
 ---
 
@@ -79,20 +80,18 @@ Without `.env.local`, CrimsonStay runs in **Local Demo Mode** with realistic ano
    UPDATE public.profiles SET role = 'admin' WHERE email = 'admin-demo@crimsonstay.app';
    ```
 
-### 3. Connect External Payment Server API (GCash & Cash)
-CrimsonStay connects to an external Payment API server for **GCash** and **Cash** invoice settlement via `VITE_PAYMENT_API_URL` (and optional `VITE_PAYMENT_API_KEY`).
+### 3. Connect Xendit Hosted Checkout & Webhooks (GCash, Maya, Card, GrabPay, QRPh & Cash)
+MoraStay ships with built-in `/api/payments/*` endpoints (served locally via Vite dev middleware and in production via Vercel Serverless Functions):
 
-- **Use your own external payment server** implementing:
-  - `GET /api/payments/health` → `{ "ok": true, "service": "..." }`
-  - `POST /api/payments/charge` → accepts `{ invoice_id, billing_month, room_number, tenant_name, tenant_email, amount, currency, method: "gcash" | "cash", gcash_mobile, gcash_reference, cash_receipt_no, cash_received_by, notes }` and returns `{ success: true, transaction_id, reference_number, method, status: "paid", paid_at, checkout_url? }`.
-- **Or run the included standalone companion Payment API Server** (`payment-server/server.mjs`):
-  ```bash
-  npm run payment-server
-  ```
-  Then set `VITE_PAYMENT_API_URL=http://localhost:4001` in `.env.local` (or deploy `payment-server/server.mjs` to Render/Railway and add its HTTPS URL to Vercel Environment Variables).
+- `GET /api/payments/health` — Reports active gateway (`xendit` or `paymongo`), mode (`test`/`live`), enabled channels, and webhook status.
+- `POST /api/payments/charge` — Creates a hosted Xendit PHP invoice (or PayMongo checkout session) or confirms a manual Cash receipt.
+- `GET /api/payments/verify` — Verifies completed checkout sessions server-side on return to `/invoices`.
+- `POST /api/payments/webhook` — Verifies `x-callback-token` (Xendit) or `Paymongo-Signature` HMAC-SHA256 (PayMongo) and settles invoices idempotently in Supabase when `SUPABASE_SERVICE_ROLE_KEY` is configured.
+
+Add `XENDIT_SECRET_KEY=xnd_development_...` (from Xendit Test Mode) to `.env.local` and Vercel Environment Variables, and run [`supabase/migrations/20261204_paymongo_payment_methods.sql`](supabase/migrations/20261204_paymongo_payment_methods.sql) in Supabase SQL Editor.
 
 ### 4. Deploy to Vercel
-1. Push this repository to GitHub (`.gitignore` already excludes `.env*` and `node_modules/`).
-2. Import the repository at [vercel.com](https://vercel.com) and add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Project Settings → Environment Variables**.
-3. `vercel.json` is preconfigured with SPA rewrites so refreshing `/dashboard` or `/rooms` never 404s.
+1. Push this repository to GitHub (`.gitignore` excludes `.env*`, `dist/`, and `node_modules/`).
+2. Import [mharcelmj/MoraStay](https://github.com/mharcelmj/MoraStay) at [vercel.com](https://vercel.com) and add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, and `GEMINI_API_KEY` under **Project Settings → Environment Variables**.
+3. `vercel.json` is preconfigured with SPA rewrites so refreshing `/dashboard` or `/invoices` never 404s.
 4. In Supabase Dashboard → **Authentication → URL Configuration**, set **Site URL** to `https://<your-app>.vercel.app` and add `https://<your-app>.vercel.app/**` to **Redirect URLs**.
