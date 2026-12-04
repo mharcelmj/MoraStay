@@ -1,4 +1,4 @@
-# CrimsonStay — Database Design & Documentation Reference
+# MoraStay — Database Design & Documentation Reference
 
 This reference maps directly to **Chapter 2 (Database Design and Modeling)** and **Appendix A (SQL Schema & RLS Scripts)** of the Unified Final Project Documentation Template (`02_Student_Documentation_Template.docx`), and is synchronized 1:1 with [`supabase/schema.sql`](../supabase/schema.sql) and [`docs/erd.dbml`](erd.dbml).
 
@@ -142,8 +142,8 @@ Key cardinalities represented:
 | `rent_amount` | `NUMERIC(10,2)` | `NOT NULL`, `CHECK (>= 0)` | Billed base rent for the period |
 | `utilities_amount` | `NUMERIC(10,2)` | `NOT NULL`, `DEFAULT 0`, `CHECK (>= 0)` | Billed room utilities snapshot for the period |
 | `status` | `TEXT` | `NOT NULL`, `DEFAULT 'unpaid'`, `CHECK IN ('unpaid','paid','overdue')` | Payment settlement status |
-| `payment_method` | `TEXT` | NULLABLE, `CHECK IN ('gcash','cash')` | Settlement payment channel |
-| `payment_transaction_id` | `TEXT` | NULLABLE | Payment gateway / API transaction ID |
+| `payment_method` | `TEXT` | NULLABLE, `CHECK IN ('gcash','paymaya','card','grab_pay','qrph','xendit','paymongo','cash')` | Settlement payment channel (Xendit, PayMongo, or Cash) |
+| `payment_transaction_id` | `TEXT` | NULLABLE, Partial Index (`WHERE payment_transaction_id IS NOT NULL`) | Xendit / PayMongo gateway or API transaction ID |
 | `paid_at` | `TIMESTAMPTZ` | NULLABLE | Timestamp payment was confirmed |
 | `payment_reference` | `TEXT` | NULLABLE | GCash reference or Official Receipt number |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Invoice issuance timestamp |
