@@ -1,0 +1,272 @@
+// CrimsonStay — Boarding House Management System
+// Paste into https://dbdiagram.io to generate a 300 DPI Crow's Foot ERD
+// Synchronized 1:1 with supabase/schema.sql (21 Strict 3NF Application Tables + Supabase auth.users)
+
+Project CrimsonStay_BHMS {
+  database_type: 'PostgreSQL'
+  Note: 'Strict 3NF Relational Database Schema for CrimsonStay Boarding House Management System (Supabase)'
+}
+
+// Supabase-managed Authentication Table (referenced 1:1 by public.profiles)
+Table auth.users {
+  id uuid [pk]
+  email text [unique, not null]
+  Note: 'Managed by Supabase Auth; triggers public.handle_new_user() on INSERT'
+}
+
+// 1. User Accounts & RBAC Roles (1:1 with auth.users)
+Table profiles {
+  id uuid [pk, ref: - auth.users.id, note: '1:1 FK -> auth.users(id) ON DELETE CASCADE']
+  full_name text [not null, note: 'CHECK (char_length(trim(full_name)) >= 2)']
+  email text [unique, not null]
+  phone text
+  avatar_url text
+  bio text
+  date_of_birth date
+  gender text [note: "Male | Female | Prefer not to say"]
+  occupation_or_school text
+  home_address text
+  emergency_contact_name text
+  emergency_contact_phone text
+  emergency_contact_relation text
+  role text [not null, default: 'tenant', note: "CHECK (role IN ('admin', 'tenant'))"]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 2. Room Master Inventory
+Table rooms {
+  id uuid [pk]
+  room_number text [unique, not null]
+  floor integer [not null, note: 'CHECK (floor >= 1 AND floor <= 20)']
+  room_type text [not null, note: "Single | Double | Quad | Studio"]
+  capacity integer [not null, note: 'CHECK (capacity > 0 AND capacity <= 8)']
+  monthly_rate numeric(10,2) [not null, note: 'CHECK (monthly_rate > 0)']
+  status text [not null, default: 'available', note: "available | occupied | maintenance"]
+  description text
+  image_url text [note: 'Room interior photo URL or uploaded image']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 3. Utilities / Amenities Catalog
+Table utilities {
+  id uuid [pk]
+  name text [unique, not null]
+  description text
+  default_monthly_fee numeric(10,2) [not null, default: 0, note: 'CHECK (default_monthly_fee >= 0)']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 4. Room Utilities (M:N Junction Table: rooms <-> utilities)
+Table room_utilities {
+  room_id uuid [pk, ref: > rooms.id, note: 'ON DELETE CASCADE (M:N Junction)']
+  utility_id uuid [pk, ref: > utilities.id, note: 'ON DELETE RESTRICT (M:N Junction)']
+  monthly_fee numeric(10,2) [not null, note: 'CHECK (monthly_fee >= 0); room-specific monthly charge']
+  assigned_at timestamptz [not null, default: `now()`]
+}
+
+// 5. Lease Agreements
+Table leases {
+  id uuid [pk]
+  tenant_id uuid [not null, ref: > profiles.id, note: 'ON DELETE RESTRICT']
+  room_id uuid [not null, ref: > rooms.id, note: 'ON DELETE RESTRICT']
+  start_date date [not null]
+  end_date date [not null, note: 'CHECK (end_date > start_date)']
+  monthly_rent numeric(10,2) [not null, note: 'CHECK (monthly_rent > 0)']
+  security_deposit numeric(10,2) [not null, default: 0, note: 'CHECK (security_deposit >= 0)']
+  status text [not null, default: 'pending', note: "pending | active | ended | cancelled"]
+  notes text
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 6. Monthly Invoices (Strict 3NF: no transitive tenant_id, no stored total_amount)
+Table invoices {
+  id uuid [pk]
+  lease_id uuid [not null, ref: > leases.id, note: 'ON DELETE RESTRICT']
+  billing_month text [not null, note: 'YYYY-MM; UNIQUE(lease_id, billing_month)']
+  due_date date [not null]
+  rent_amount numeric(10,2) [not null, note: 'CHECK (rent_amount >= 0)']
+  utilities_amount numeric(10,2) [not null, default: 0, note: 'CHECK (utilities_amount >= 0)']
+  status text [not null, default: 'unpaid', note: "unpaid | paid | overdue"]
+  payment_method text [note: "gcash | cash"]
+  payment_transaction_id text [note: 'External Payment API transaction ID']
+  paid_at timestamptz
+  payment_reference text
+  created_at timestamptz [not null, default: `now()`]
+  Indexes {
+    (lease_id, billing_month) [unique]
+  }
+}
+
+// 7. Maintenance Tickets
+Table maintenance_tickets {
+  id uuid [pk]
+  room_id uuid [not null, ref: > rooms.id, note: 'ON DELETE RESTRICT']
+  reported_by uuid [not null, ref: > profiles.id, note: 'ON DELETE CASCADE']
+  title text [not null]
+  description text [not null]
+  priority text [not null, default: 'medium', note: "low | medium | high | urgent"]
+  status text [not null, default: 'open', note: "open | in_progress | resolved | closed"]
+  progress_note text
+  proof_image_url text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`, note: 'Auto-updated via trg_maintenance_updated_at']
+}
+
+// 8. Digital Room Inspections
+Table room_inspections {
+  id uuid [pk]
+  room_id uuid [not null, ref: > rooms.id, note: 'ON DELETE RESTRICT']
+  lease_id uuid [ref: > leases.id, note: 'ON DELETE SET NULL']
+  inspector_id uuid [not null, ref: > profiles.id, note: 'ON DELETE RESTRICT']
+  inspection_type text [not null, note: "move_in | routine | move_out"]
+  inspection_date date [not null]
+  cleanliness_rating integer [not null, note: 'CHECK 1..5']
+  plumbing_condition text [not null, default: 'good', note: "good | fair | needs_repair"]
+  electrical_condition text [not null, default: 'good', note: "good | fair | needs_repair"]
+  furniture_condition text [not null, default: 'good', note: "good | fair | needs_repair"]
+  overall_status text [not null, default: 'passed', note: "passed | minor_issues | failed"]
+  notes text
+  tenant_acknowledged boolean [not null, default: false]
+  acknowledged_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 9. Safety Checklist Items
+Table safety_checklist_items {
+  id uuid [pk]
+  category text [not null, note: "fire_safety | security | sanitation | structural"]
+  title text [unique, not null]
+  description text
+  weight integer [not null, default: 10, note: 'CHECK 1..25']
+  is_verified boolean [not null, default: false]
+  verified_at timestamptz
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+// 10. Tenant Safety & Trust Reviews
+Table tenant_reviews {
+  id uuid [pk]
+  tenant_id uuid [not null, ref: > profiles.id, note: 'ON DELETE CASCADE']
+  room_id uuid [not null, ref: > rooms.id, note: 'ON DELETE RESTRICT']
+  safety_rating integer [not null, note: 'CHECK 1..5']
+  cleanliness_rating integer [not null, note: 'CHECK 1..5']
+  landlord_responsiveness integer [not null, note: 'CHECK 1..5']
+  comment text [not null]
+  created_at timestamptz [not null, default: `now()`]
+  Indexes {
+    (tenant_id, room_id) [unique]
+  }
+}
+
+// 11. Direct & Group Messages
+Table messages {
+  id uuid [pk]
+  sender_id uuid [not null, ref: > profiles.id, note: 'ON DELETE CASCADE']
+  recipient_id uuid [ref: > profiles.id, note: 'ON DELETE CASCADE; NULL when is_group = TRUE']
+  is_group boolean [not null, default: false]
+  room_id uuid [ref: > rooms.id, note: 'ON DELETE SET NULL (optional context)']
+  body text [not null, note: 'CHECK length 1..2000']
+  is_read boolean [not null, default: false]
+  read_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 12. Boarding House Group Chat Membership (1:1 optional membership per profile)
+Table group_chat_members {
+  user_id uuid [pk, ref: - profiles.id, note: 'ON DELETE CASCADE']
+  added_by uuid [ref: > profiles.id, note: 'ON DELETE SET NULL (Admin who added member)']
+  added_at timestamptz [not null, default: `now()`]
+}
+
+// 13. Digital House Rules & Policies
+Table house_rules {
+  id uuid [pk]
+  category text [not null, note: "curfew | visitors | cleanliness | noise | payments | safety | general"]
+  title text [not null]
+  description text [not null]
+  is_mandatory boolean [not null, default: true]
+  effective_date date [not null]
+  display_order integer [not null, default: 1]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 14. Rule Acknowledgements (M:N Junction Table: house_rules <-> profiles)
+Table rule_acknowledgements {
+  rule_id uuid [pk, ref: > house_rules.id, note: 'ON DELETE CASCADE (M:N Junction)']
+  tenant_id uuid [pk, ref: > profiles.id, note: 'ON DELETE CASCADE (M:N Junction)']
+  acknowledged_at timestamptz [not null, default: `now()`]
+}
+
+// 15. Emergency Information Hub Resources
+Table emergency_resources {
+  id uuid [pk]
+  resource_type text [not null, note: "hotline | exit | equipment | guidance"]
+  title text [not null]
+  contact_number text
+  location text
+  description text [not null]
+  priority_order integer [not null, default: 1]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 16. Community Polls (1NF/3NF: options extracted to poll_options)
+Table community_polls {
+  id uuid [pk]
+  question text [not null]
+  is_open boolean [not null, default: true]
+  created_by uuid [ref: > profiles.id, note: 'ON DELETE SET NULL']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 17. Poll Options (1:N from community_polls; eliminates repeating group array)
+Table poll_options {
+  id uuid [pk]
+  poll_id uuid [not null, ref: > community_polls.id, note: 'ON DELETE CASCADE']
+  option_text text [not null]
+  display_order integer [not null, note: 'CHECK (display_order >= 0)']
+  Indexes {
+    (poll_id, display_order) [unique]
+  }
+}
+
+// 18. Poll Votes (M:N Junction Table: community_polls <-> profiles)
+Table poll_votes {
+  poll_id uuid [pk, ref: > community_polls.id, note: 'ON DELETE CASCADE (M:N Junction)']
+  user_id uuid [pk, ref: > profiles.id, note: 'ON DELETE CASCADE (M:N Junction)']
+  option_id uuid [not null, ref: > poll_options.id, note: 'ON DELETE CASCADE']
+  voted_at timestamptz [not null, default: `now()`]
+}
+
+// 19. Community Suggestion Box
+Table community_suggestions {
+  id uuid [pk]
+  submitted_by uuid [not null, ref: > profiles.id, note: 'ON DELETE CASCADE']
+  is_anonymous boolean [not null, default: false]
+  category text [not null, default: 'general']
+  message text [not null]
+  status text [not null, default: 'new', note: "new | reviewed | planned"]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// 20. Room Upgrade & Transfer Waitlist (M:N Associative: rooms <-> profiles)
+Table room_waitlist {
+  id uuid [pk]
+  room_id uuid [not null, ref: > rooms.id, note: 'ON DELETE CASCADE']
+  tenant_id uuid [not null, ref: > profiles.id, note: 'ON DELETE CASCADE']
+  notes text
+  created_at timestamptz [not null, default: `now()`]
+  Indexes {
+    (room_id, tenant_id) [unique]
+  }
+}
+
+// 21. Silent Quiet Hours Noise Nudges
+Table quiet_nudges {
+  id uuid [pk]
+  floor integer [not null, note: 'CHECK (floor >= 1)']
+  reason text [not null]
+  submitted_by uuid [not null, ref: > profiles.id, note: 'ON DELETE CASCADE']
+  status text [not null, default: 'active', note: "active | addressed"]
+  created_at timestamptz [not null, default: `now()`]
+}
