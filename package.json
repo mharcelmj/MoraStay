@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "payment-server": "node payment-server/server.mjs"
+    "payment-server": "node payment-server/server.mjs",
+    "test": "node --test tests/payments.test.mjs tests/format.test.mjs",
+    "test:payments": "node --test tests/payments.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",
