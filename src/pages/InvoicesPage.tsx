@@ -628,7 +628,7 @@ export function InvoicesPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl font-extrabold text-[#1F1212]">
             {isAdmin ? 'Billing & Monthly Payments' : 'My Monthly Billing'}
           </h1>
@@ -637,7 +637,7 @@ export function InvoicesPage() {
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-nowrap">
           {(isExternalPaymentApiConfigured || apiStatus === 'connected') && (
             <span
               className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold ${
