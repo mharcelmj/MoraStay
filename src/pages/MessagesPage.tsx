@@ -772,17 +772,6 @@ export function MessagesPage() {
                                   : 'rounded-bl-sm border border-[#EFE0E0] bg-white text-[#1F1212]'
                             }`}
                           >
-                            {!isGroupSelected && m.room_number && (
-                              <span
-                                className={`mb-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                                  isMine
-                                    ? 'bg-white/15 text-rose-100'
-                                    : 'bg-crimson-50 text-crimson-700'
-                                }`}
-                              >
-                                Room {m.room_number}
-                              </span>
-                            )}
                             <p className="whitespace-pre-wrap break-words">{m.body}</p>
                           </div>
 
