@@ -179,8 +179,10 @@ export function MessagesPage() {
         if (targetId === GROUP_CHAT_ID) {
           const rows = await fetchGroupMessages();
           setMessages(rows);
-          markGroupChatRead(user.id);
+          const latestAt = rows[rows.length - 1]?.created_at ?? null;
+          markGroupChatRead(user.id, latestAt);
           setGroupSummary((prev) => ({ ...prev, unread_count: 0 }));
+          notifyUnreadRefresh();
         } else {
           const rows = await fetchConversationMessages(user.id, targetId);
           const hasUnreadIncoming = rows.some((m) => m.sender_id === targetId && !m.is_read);

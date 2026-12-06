@@ -89,6 +89,15 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
                 });
               }
             )
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'group_chat_members' },
+              () => {
+                fetchUnreadMessageCount(user.id).then((count) => {
+                  if (active) setUnreadCount(count);
+                });
+              }
+            )
             .subscribe()
         : null;
 

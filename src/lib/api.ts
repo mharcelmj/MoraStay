@@ -1601,9 +1601,12 @@ export async function removeGroupChatMember(tenantId: string): Promise<void> {
   saveDemoDb(db);
 }
 
-export function markGroupChatRead(userId: string): void {
+export function markGroupChatRead(userId: string, latestMessageAt?: string | null): void {
   try {
-    localStorage.setItem(`${GROUP_LAST_SEEN_PREFIX}${userId}`, new Date().toISOString());
+    const nowIso = new Date().toISOString();
+    const seenAt =
+      latestMessageAt && latestMessageAt > nowIso ? latestMessageAt : nowIso;
+    localStorage.setItem(`${GROUP_LAST_SEEN_PREFIX}${userId}`, seenAt);
   } catch {
     // ignore storage quota errors
   }
@@ -2009,21 +2012,55 @@ export async function deleteMessage(id: string): Promise<void> {
 }
 
 export async function fetchUnreadMessageCount(userId: string): Promise<number> {
+  const lastSeen = getGroupLastSeen(userId);
+
   if (isSupabaseConfigured && supabase) {
-    const { count, error } = await supabase
+    let groupQuery = supabase
       .from('messages')
       .select('*', { count: 'exact', head: true })
-      .eq('is_group', false)
-      .eq('recipient_id', userId)
-      .eq('is_read', false);
-    if (error) return 0;
-    return count ?? 0;
+      .eq('is_group', true)
+      .neq('sender_id', userId);
+
+    if (lastSeen) {
+      groupQuery = groupQuery.gt('created_at', lastSeen);
+    }
+
+    const [{ count: dmCount, error: dmErr }, { count: grpCount, error: grpErr }] =
+      await Promise.all([
+        supabase
+          .from('messages')
+          .select('*', { count: 'exact', head: true })
+          .eq('is_group', false)
+          .eq('recipient_id', userId)
+          .eq('is_read', false),
+        groupQuery,
+      ]);
+
+    const dmUnread = dmErr ? 0 : (dmCount ?? 0);
+    const grpUnread = grpErr ? 0 : (grpCount ?? 0);
+    return dmUnread + grpUnread;
   }
 
   const db = loadDemoDb();
-  return db.messages.filter(
+  const dmUnread = db.messages.filter(
     (m) => !m.is_group && m.recipient_id === userId && !m.is_read
   ).length;
+
+  const profile = db.profiles.find((p) => p.id === userId);
+  const canReadGroup =
+    profile?.role === 'admin' ||
+    (db.group_chat_members ?? []).some((m) => m.user_id === userId);
+
+  const grpUnread = canReadGroup
+    ? db.messages.filter(
+        (m) =>
+          (m.is_group === true || m.recipient_id === null) &&
+          m.sender_id !== userId &&
+          (!lastSeen || m.created_at > lastSeen)
+      ).length
+    : 0;
+
+  return dmUnread + grpUnread;
 }
 
 // ============================================================================
