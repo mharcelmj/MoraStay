@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  AtSign,
   BarChart3,
   Check,
   CheckCheck,
@@ -56,6 +57,19 @@ function formatMessageTime(iso: string): string {
   });
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+interface MentionOption {
+  id: string;
+  label: string;
+  subtitle: string;
+  avatarUrl: string | null;
+  roomNumber: string | null;
+  isEveryone?: boolean;
+}
+
 export function MessagesPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -93,8 +107,15 @@ export function MessagesPage() {
   // Mobile view switcher ('list' | 'chat')
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Admin-only @mention picker state (active ONLY in Group Chat)
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionStartIndex, setMentionStartIndex] = useState<number>(-1);
+  const [mentionIndex, setMentionIndex] = useState<number>(0);
 
   const isGroupSelected = selectedId === GROUP_CHAT_ID && isGroupMember;
+  const canMentionTenants = isAdmin && isGroupSelected;
 
   const notifyUnreadRefresh = () => {
     window.dispatchEvent(new CustomEvent('crimsonstay:messages-updated'));
@@ -354,10 +375,197 @@ export function MessagesPage() {
     }
   };
 
+  // Admin-only Group Chat @mention candidates (tenants in group chat + @everyone)
+  const mentionCandidates = useMemo<MentionOption[]>(() => {
+    if (!canMentionTenants) return [];
+    const tenantOptions: MentionOption[] = groupMembers
+      .filter((m) => m.role === 'tenant')
+      .map((m) => ({
+        id: m.user_id,
+        label: m.full_name ?? 'Tenant',
+        subtitle: m.room_number ? `Room ${m.room_number}` : (m.email ?? ''),
+        avatarUrl: m.avatar_url ?? null,
+        roomNumber: m.room_number ?? null,
+      }));
+    tenantOptions.push({
+      id: '__everyone__',
+      label: 'everyone',
+      subtitle: 'Notify all group chat members',
+      avatarUrl: null,
+      roomNumber: null,
+      isEveryone: true,
+    });
+    return tenantOptions;
+  }, [canMentionTenants, groupMembers]);
+
+  const filteredMentions = useMemo(() => {
+    if (mentionQuery === null || !canMentionTenants) return [];
+    const q = mentionQuery.trim().toLowerCase();
+    if (!q) return mentionCandidates;
+    return mentionCandidates.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        opt.subtitle.toLowerCase().includes(q) ||
+        (opt.roomNumber ?? '').toLowerCase().includes(q)
+    );
+  }, [mentionQuery, canMentionTenants, mentionCandidates]);
+
+  // Reset mention picker when leaving Group Chat
+  useEffect(() => {
+    if (!canMentionTenants) {
+      setMentionQuery(null);
+      setMentionStartIndex(-1);
+      setMentionIndex(0);
+    }
+  }, [canMentionTenants]);
+
+  // Known names for rendering highlighted @mentions in Admin Group Chat messages
+  const knownMentionNames = useMemo(() => {
+    const names = new Set<string>(['everyone']);
+    if (user?.full_name) names.add(user.full_name);
+    for (const m of groupMembers) {
+      if (m.full_name) names.add(m.full_name);
+    }
+    for (const c of contacts) {
+      if (c.profile.full_name) names.add(c.profile.full_name);
+    }
+    for (const msg of messages) {
+      if (msg.sender_name) names.add(msg.sender_name);
+    }
+    return Array.from(names)
+      .map((n) => n.trim())
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+  }, [user?.full_name, groupMembers, contacts, messages]);
+
+  const mentionHighlightRegex = useMemo(() => {
+    const escaped = knownMentionNames.map(escapeRegExp);
+    const pattern =
+      escaped.length > 0
+        ? `@(?:${escaped.join('|')})(?![A-Za-z0-9_])`
+        : `@everyone(?![A-Za-z0-9_])`;
+    return new RegExp(`(${pattern})`, 'gi');
+  }, [knownMentionNames]);
+
+  const doesMentionCurrentUser = useCallback(
+    (body: string): boolean => {
+      if (!user) return false;
+      const lower = body.toLowerCase();
+      if (/@everyone(?![a-z0-9_])/i.test(lower)) return true;
+      const myName = user.full_name.trim().toLowerCase();
+      if (!myName) return false;
+      const re = new RegExp(`@${escapeRegExp(myName)}(?![a-z0-9_])`, 'i');
+      return re.test(lower);
+    },
+    [user]
+  );
+
+  const renderMessageBody = useCallback(
+    (body: string, isGroupAdminMsg: boolean, isMine: boolean) => {
+      if (!isGroupAdminMsg) return body;
+      const parts = body.split(mentionHighlightRegex);
+      if (parts.length <= 1) return body;
+
+      const myNameLower = user?.full_name.trim().toLowerCase() ?? '';
+      return parts.map((part, idx) => {
+        if (idx % 2 === 1 && part.startsWith('@')) {
+          const targetLower = part.slice(1).trim().toLowerCase();
+          const isMe = targetLower === 'everyone' || (myNameLower && targetLower === myNameLower);
+          return (
+            <span
+              key={idx}
+              className={`inline-block rounded-md px-1.5 py-0.5 font-bold ${
+                isMine
+                  ? 'bg-white/20 text-white'
+                  : isMe
+                    ? 'bg-amber-200/90 text-amber-950 ring-1 ring-amber-400/70'
+                    : 'bg-crimson-100 text-crimson-800'
+              }`}
+            >
+              {part}
+            </span>
+          );
+        }
+        return <React.Fragment key={idx}>{part}</React.Fragment>;
+      });
+    },
+    [mentionHighlightRegex, user?.full_name]
+  );
+
+  const updateMentionFromInput = (value: string, cursorPos: number) => {
+    if (!canMentionTenants) {
+      setMentionQuery(null);
+      setMentionStartIndex(-1);
+      return;
+    }
+    const textBeforeCursor = value.slice(0, cursorPos);
+    const match = textBeforeCursor.match(/(?:^|\s)@([^\n@]*)$/);
+    if (match) {
+      const atOffset = textBeforeCursor.lastIndexOf('@');
+      setMentionStartIndex(atOffset);
+      setMentionQuery(match[1]);
+      setMentionIndex(0);
+    } else {
+      setMentionQuery(null);
+      setMentionStartIndex(-1);
+    }
+  };
+
+  const handleInsertMention = (option: MentionOption) => {
+    const textarea = composerRef.current;
+    const cursorPos = textarea?.selectionStart ?? draft.length;
+    const startIdx = mentionStartIndex >= 0 ? mentionStartIndex : draft.lastIndexOf('@', cursorPos);
+    if (startIdx < 0) return;
+
+    const before = draft.slice(0, startIdx);
+    const after = draft.slice(cursorPos);
+    const inserted = `@${option.label} `;
+    const nextDraft = `${before}${inserted}${after}`;
+    const nextCursor = before.length + inserted.length;
+
+    setDraft(nextDraft);
+    setMentionQuery(null);
+    setMentionStartIndex(-1);
+    setMentionIndex(0);
+
+    requestAnimationFrame(() => {
+      if (textarea) {
+        textarea.focus();
+        textarea.setSelectionRange(nextCursor, nextCursor);
+      }
+    });
+  };
+
+  const handleTriggerMentionButton = () => {
+    if (!canMentionTenants) return;
+    const textarea = composerRef.current;
+    const cursorPos = textarea?.selectionStart ?? draft.length;
+    const before = draft.slice(0, cursorPos);
+    const after = draft.slice(cursorPos);
+    const needsSpace = before.length > 0 && !/\s$/.test(before);
+    const prefix = needsSpace ? ' @' : '@';
+    const nextDraft = `${before}${prefix}${after}`;
+    const nextCursor = before.length + prefix.length;
+
+    setDraft(nextDraft);
+    setMentionStartIndex(nextCursor - 1);
+    setMentionQuery('');
+    setMentionIndex(0);
+
+    requestAnimationFrame(() => {
+      if (textarea) {
+        textarea.focus();
+        textarea.setSelectionRange(nextCursor, nextCursor);
+      }
+    });
+  };
+
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!user || !draft.trim() || sending || !selectedId) return;
 
+    setMentionQuery(null);
+    setMentionStartIndex(-1);
     setSending(true);
     try {
       if (isGroupSelected) {
@@ -718,6 +926,8 @@ export function MessagesPage() {
                     const isMine = m.sender_id === user?.id;
                     const canDelete = isMine || isAdmin;
                     const isSenderAdmin = m.sender_role === 'admin';
+                    const isGroupAdminMsg = isGroupSelected && isSenderAdmin;
+                    const mentionedMe = isGroupAdminMsg && !isMine && doesMentionCurrentUser(m.body);
 
                     return (
                       <div
@@ -728,7 +938,7 @@ export function MessagesPage() {
                       >
                         {/* Sender Name & Role Label in Group Chat */}
                         {isGroupSelected && !isMine && (
-                          <div className="mb-1 ml-10 flex items-center gap-1.5">
+                          <div className="mb-1 ml-10 flex flex-wrap items-center gap-1.5">
                             <span className="text-xs font-bold text-[#3D2222]">
                               {m.sender_name || 'Resident'}
                             </span>
@@ -736,6 +946,12 @@ export function MessagesPage() {
                               <span className="inline-flex items-center gap-0.5 rounded-full bg-crimson-100 px-1.5 py-0.5 text-[10px] font-extrabold text-crimson-800 uppercase">
                                 <ShieldCheck className="h-2.5 w-2.5" />
                                 Owner
+                              </span>
+                            )}
+                            {mentionedMe && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 ring-1 ring-amber-300">
+                                <AtSign className="h-2.5 w-2.5" />
+                                Mentioned you
                               </span>
                             )}
                           </div>
@@ -767,12 +983,16 @@ export function MessagesPage() {
                             className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-xs ${
                               isMine
                                 ? 'rounded-br-sm bg-crimson-600 text-white'
-                                : isGroupSelected && isSenderAdmin
-                                  ? 'rounded-bl-sm border border-crimson-200 bg-crimson-50/70 text-[#1F1212]'
-                                  : 'rounded-bl-sm border border-[#EFE0E0] bg-white text-[#1F1212]'
+                                : mentionedMe
+                                  ? 'rounded-bl-sm border border-amber-300 bg-amber-50/90 text-[#1F1212] ring-1 ring-amber-200/80'
+                                  : isGroupAdminMsg
+                                    ? 'rounded-bl-sm border border-crimson-200 bg-crimson-50/70 text-[#1F1212]'
+                                    : 'rounded-bl-sm border border-[#EFE0E0] bg-white text-[#1F1212]'
                             }`}
                           >
-                            <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                            <p className="whitespace-pre-wrap break-words">
+                              {renderMessageBody(m.body, isGroupAdminMsg, isMine)}
+                            </p>
                           </div>
 
                           {canDelete && !isMine && (
@@ -811,22 +1031,136 @@ export function MessagesPage() {
               </div>
 
               {/* Composer */}
-              <div className="shrink-0 border-t border-[#EFE0E0] bg-white px-4 py-3 sm:px-5">
-                <form onSubmit={handleSend} className="flex items-end gap-2.5">
+              <div className="relative shrink-0 border-t border-[#EFE0E0] bg-white px-4 py-3 sm:px-5">
+                {/* Admin-Only Group Chat @Mention Dropdown */}
+                {canMentionTenants && mentionQuery !== null && (
+                  <div className="absolute right-4 bottom-full left-4 z-20 mb-2 overflow-hidden rounded-2xl border border-[#E7D2D2] bg-white shadow-lg sm:right-5 sm:left-5">
+                    <div className="flex items-center justify-between border-b border-[#F3E4E4] bg-[#FCF9F9] px-3.5 py-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-crimson-800 uppercase">
+                        <AtSign className="h-3.5 w-3.5" />
+                        Mention Tenant in Group Chat
+                      </span>
+                      <span className="text-[11px] text-[#856262]">
+                        ↑↓ Navigate • Enter to select • Esc to close
+                      </span>
+                    </div>
+
+                    {filteredMentions.length === 0 ? (
+                      <div className="px-4 py-3 text-xs text-[#7C5A5A]">
+                        No matching group chat tenant found for &ldquo;@{mentionQuery}&rdquo;.
+                      </div>
+                    ) : (
+                      <ul className="max-h-52 divide-y divide-[#F6EAEA] overflow-y-auto py-1">
+                        {filteredMentions.map((opt, idx) => {
+                          const active = idx === mentionIndex;
+                          return (
+                            <li key={opt.id}>
+                              <button
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  handleInsertMention(opt);
+                                }}
+                                onMouseEnter={() => setMentionIndex(idx)}
+                                className={`flex w-full items-center gap-3 px-3.5 py-2 text-left transition ${
+                                  active ? 'bg-crimson-50 text-crimson-900' : 'hover:bg-[#FCF9F9]'
+                                }`}
+                              >
+                                {opt.isEveryone ? (
+                                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-crimson-100 text-crimson-700">
+                                    <Megaphone className="h-4 w-4" />
+                                  </div>
+                                ) : (
+                                  <UserAvatar
+                                    name={opt.label}
+                                    avatarUrl={opt.avatarUrl}
+                                    role="tenant"
+                                    size="xs"
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-sm font-bold text-[#1F1212]">
+                                    @{opt.label}
+                                  </p>
+                                  <p className="truncate text-xs text-[#7C5A5A]">{opt.subtitle}</p>
+                                </div>
+                                {opt.roomNumber && (
+                                  <span className="shrink-0 rounded-md bg-crimson-50 px-2 py-0.5 text-[10px] font-bold text-crimson-800 ring-1 ring-crimson-200">
+                                    Room {opt.roomNumber}
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
+                <form onSubmit={handleSend} className="flex items-end gap-2">
+                  {canMentionTenants && (
+                    <button
+                      type="button"
+                      onClick={handleTriggerMentionButton}
+                      title="Mention a tenant (@)"
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5CFCF] bg-[#FCF9F9] text-[#5C3D3D] transition hover:border-crimson-300 hover:bg-crimson-50 hover:text-crimson-700"
+                    >
+                      <AtSign className="h-4 w-4" />
+                    </button>
+                  )}
+
                   <textarea
+                    ref={composerRef}
                     rows={1}
                     value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft(val);
+                      updateMentionFromInput(val, e.target.selectionStart ?? val.length);
+                    }}
+                    onClick={(e) => {
+                      const target = e.currentTarget;
+                      updateMentionFromInput(target.value, target.selectionStart ?? target.value.length);
+                    }}
                     onKeyDown={(e) => {
+                      if (canMentionTenants && mentionQuery !== null) {
+                        if (e.key === 'ArrowDown' && filteredMentions.length > 0) {
+                          e.preventDefault();
+                          setMentionIndex((prev) => (prev + 1) % filteredMentions.length);
+                          return;
+                        }
+                        if (e.key === 'ArrowUp' && filteredMentions.length > 0) {
+                          e.preventDefault();
+                          setMentionIndex(
+                            (prev) => (prev - 1 + filteredMentions.length) % filteredMentions.length
+                          );
+                          return;
+                        }
+                        if ((e.key === 'Enter' || e.key === 'Tab') && filteredMentions.length > 0) {
+                          e.preventDefault();
+                          handleInsertMention(filteredMentions[mentionIndex] ?? filteredMentions[0]);
+                          return;
+                        }
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          setMentionQuery(null);
+                          setMentionStartIndex(-1);
+                          return;
+                        }
+                      }
+
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
                         handleSend();
                       }
                     }}
                     placeholder={
-                      isGroupSelected
-                        ? 'Send a message to MoraStay Group Chat...'
-                        : `Write a private message to ${selectedContact?.profile.full_name}...`
+                      canMentionTenants
+                        ? 'Send a message to MoraStay Group Chat (type @ to mention a tenant)...'
+                        : isGroupSelected
+                          ? 'Send a message to MoraStay Group Chat...'
+                          : `Write a private message to ${selectedContact?.profile.full_name}...`
                     }
                     className="max-h-28 flex-1 resize-none rounded-xl border border-[#E5CFCF] bg-[#FCF9F9] px-3.5 py-2.5 text-sm outline-none focus:border-crimson-600 focus:bg-white focus:ring-2 focus:ring-crimson-500/20"
                   />
