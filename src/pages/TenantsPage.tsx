@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Briefcase, HeartPulse, Mail, Phone, Search, UserMinus, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   addGroupChatMember,
   fetchGroupChatMembers,
@@ -26,28 +27,39 @@ export function TenantsPage() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [profileRows, leaseRows, memberRows] = await Promise.all([
-        fetchProfiles(search),
-        fetchLeases(user),
-        fetchGroupChatMembers(),
-      ]);
-      setProfiles(profileRows);
-      setLeases(leaseRows);
-      setGroupMemberIds(new Set(memberRows.map((m) => m.user_id)));
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load directory.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, search, showToast]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const [profileRows, leaseRows, memberRows] = await Promise.all([
+          fetchProfiles(search),
+          fetchLeases(user),
+          fetchGroupChatMembers(),
+        ]);
+        setProfiles(profileRows);
+        setLeases(leaseRows);
+        setGroupMemberIds(new Set(memberRows.map((m) => m.user_id)));
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load directory.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, search, showToast]
+  );
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['profiles', 'leases', 'group_chat_members'],
+    onSync: () => loadData(true),
+  });
 
   const handleToggleGroupChat = async (profile: Profile) => {
     if (!user) return;

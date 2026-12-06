@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -28,6 +28,7 @@ import { fetchSmartAlerts } from '../lib/alertsEngine';
 import { formatCurrency, formatDate } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { AiMonitoringCard } from '../components/AiMonitoringCard';
+import { useLiveSync } from '../hooks/useLiveSync';
 import type {
   BoardingHouseTrustScore,
   DashboardKpiSummary,
@@ -65,21 +66,20 @@ export function DashboardPage() {
   const [activityTab, setActivityTab] = useState<'leases' | 'maintenance'>('leases');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
-    setLoading(true);
-    Promise.allSettled([
-      fetchDashboardKpis(),
-      fetchBoardingHouseTrustScore(),
-      fetchSmartAlerts(user),
-      fetchLeases(user),
-      fetchInvoices(user),
-      fetchMaintenanceTickets(user),
-      fetchRoomsWithUtilities(),
-    ])
-      .then((results) => {
-        if (!active) return;
+  const loadDashboard = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const results = await Promise.allSettled([
+          fetchDashboardKpis(),
+          fetchBoardingHouseTrustScore(),
+          fetchSmartAlerts(user),
+          fetchLeases(user),
+          fetchInvoices(user),
+          fetchMaintenanceTickets(user),
+          fetchRoomsWithUtilities(),
+        ]);
         const [kpiRes, trustRes, alertRes, leaseRes, invRes, ticketRes, roomRes] = results;
         if (kpiRes.status === 'fulfilled') setKpis(kpiRes.value);
         if (trustRes.status === 'fulfilled') setTrustScore(trustRes.value);
@@ -88,14 +88,30 @@ export function DashboardPage() {
         if (invRes.status === 'fulfilled') setInvoices(invRes.value);
         if (ticketRes.status === 'fulfilled') setTickets(ticketRes.value);
         if (roomRes.status === 'fulfilled') setRooms(roomRes.value);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [user]);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user]
+  );
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: [
+      'rooms',
+      'leases',
+      'invoices',
+      'maintenance_tickets',
+      'room_inspections',
+      'safety_checklist_items',
+      'tenant_reviews',
+    ],
+    onSync: () => loadDashboard(true),
+  });
 
   if (loading) {
     return (

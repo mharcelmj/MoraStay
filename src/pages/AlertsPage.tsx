@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import { fetchSmartAlerts } from '../lib/alertsEngine';
 import { StatusBadge } from '../components/StatusBadge';
 import type { AlertCategory, SmartAlert } from '../types/database';
@@ -39,22 +40,40 @@ export function AlertsPage() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [severityFilter, setSeverityFilter] = useState('all');
 
-  const loadAlerts = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const rows = await fetchSmartAlerts(user);
-      setAlerts(rows);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load alerts.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, showToast]);
+  const loadAlerts = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const rows = await fetchSmartAlerts(user);
+        setAlerts(rows);
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load alerts.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, showToast]
+  );
 
   useEffect(() => {
     loadAlerts();
   }, [loadAlerts]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: [
+      'invoices',
+      'leases',
+      'maintenance_tickets',
+      'room_inspections',
+      'house_rules',
+      'rule_acknowledgements',
+    ],
+    onSync: () => loadAlerts(true),
+  });
 
   const urgentCount = alerts.filter((a) => a.severity === 'urgent').length;
   const warningCount = alerts.filter((a) => a.severity === 'warning').length;
@@ -82,7 +101,7 @@ export function AlertsPage() {
 
         <button
           type="button"
-          onClick={loadAlerts}
+          onClick={() => loadAlerts()}
           disabled={loading}
           className="inline-flex items-center gap-2 self-start rounded-xl border border-[#E6CACA] bg-white px-4 py-2 text-sm font-semibold text-[#5C3D3D] transition hover:bg-crimson-50 hover:text-crimson-700 disabled:opacity-50 sm:self-auto"
         >

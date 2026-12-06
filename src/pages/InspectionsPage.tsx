@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   createRoomInspection,
   deleteRoomInspection,
@@ -110,24 +111,35 @@ export function InspectionsPage() {
     notes: '',
   });
 
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [inspRows, roomRows, leaseRows] = await Promise.all([
-        fetchRoomInspections({ search, type: typeFilter, status: statusFilter }),
-        fetchRoomsWithUtilities(),
-        fetchLeases(user),
-      ]);
-      setInspections(inspRows);
-      setRooms(roomRows);
-      setLeases(leaseRows);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load inspections.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, search, typeFilter, statusFilter, showToast]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const [inspRows, roomRows, leaseRows] = await Promise.all([
+          fetchRoomInspections({ search, type: typeFilter, status: statusFilter }),
+          fetchRoomsWithUtilities(),
+          fetchLeases(user),
+        ]);
+        setInspections(inspRows);
+        setRooms(roomRows);
+        setLeases(leaseRows);
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load inspections.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, search, typeFilter, statusFilter, showToast]
+  );
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['room_inspections', 'rooms', 'leases'],
+    onSync: () => loadData(true),
+  });
 
   useEffect(() => {
     loadData();

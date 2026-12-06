@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   createCommunityPoll,
   createCommunitySuggestion,
@@ -56,26 +57,37 @@ export function CommunityPollsModal({ open, onClose }: CommunityPollsModalProps)
   const [sugMessage, setSugMessage] = useState('');
   const [sugAnonymous, setSugAnonymous] = useState(true);
 
-  const loadAll = useCallback(async () => {
-    if (!user || !open) return;
-    setLoading(true);
-    try {
-      const [pollRows, sugRows] = await Promise.all([
-        fetchCommunityPolls(user.id),
-        fetchCommunitySuggestions(user),
-      ]);
-      setPolls(pollRows);
-      setSuggestions(sugRows);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to load polls.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, open, showToast]);
+  const loadAll = useCallback(
+    async (silent = false) => {
+      if (!user || !open) return;
+      if (!silent) setLoading(true);
+      try {
+        const [pollRows, sugRows] = await Promise.all([
+          fetchCommunityPolls(user.id),
+          fetchCommunitySuggestions(user),
+        ]);
+        setPolls(pollRows);
+        setSuggestions(sugRows);
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Unable to load polls.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, open, showToast]
+  );
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useLiveSync({
+    enabled: Boolean(user && open),
+    tables: ['community_polls', 'poll_options', 'poll_votes', 'community_suggestions'],
+    onSync: () => loadAll(true),
+  });
 
   const handleVote = async (pollId: string, optionIndex: number) => {
     if (!user) return;

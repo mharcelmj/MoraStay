@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   createSafetyChecklistItem,
   createTenantReview,
@@ -73,29 +74,46 @@ export function SafetyTrustPage() {
   const [deleteSafetyTarget, setDeleteSafetyTarget] = useState<SafetyChecklistItem | null>(null);
   const [deleteReviewTarget, setDeleteReviewTarget] = useState<TenantReview | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [scoreData, items, revRows, roomRows] = await Promise.all([
-        fetchBoardingHouseTrustScore(),
-        fetchSafetyChecklist(),
-        fetchTenantReviews(),
-        fetchRoomsWithUtilities(),
-      ]);
-      setScore(scoreData);
-      setChecklist(items);
-      setReviews(revRows);
-      setRooms(roomRows);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load safety score.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const [scoreData, items, revRows, roomRows] = await Promise.all([
+          fetchBoardingHouseTrustScore(),
+          fetchSafetyChecklist(),
+          fetchTenantReviews(),
+          fetchRoomsWithUtilities(),
+        ]);
+        setScore(scoreData);
+        setChecklist(items);
+        setReviews(revRows);
+        setRooms(roomRows);
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load safety score.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: [
+      'safety_checklist_items',
+      'tenant_reviews',
+      'room_inspections',
+      'maintenance_tickets',
+      'rooms',
+    ],
+    onSync: () => loadData(true),
+  });
 
   const handleToggleVerified = async (item: SafetyChecklistItem) => {
     if (!isAdmin) return;

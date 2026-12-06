@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   createLease,
   createRoom,
@@ -259,53 +260,64 @@ export function RoomMapPage() {
   const [waitlistModalRoom, setWaitlistModalRoom] = useState<MappedRoom | null>(null);
   const [waitlistNote, setWaitlistNote] = useState('');
 
-  const loadMap = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [roomRows, leaseRows, inspRows, utilRows, waitlistRows] = await Promise.all([
-        fetchRoomsWithUtilities(),
-        fetchLeases(user),
-        fetchRoomInspections(),
-        fetchUtilities(),
-        fetchRoomWaitlist(user),
-      ]);
+  const loadMap = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const [roomRows, leaseRows, inspRows, utilRows, waitlistRows] = await Promise.all([
+          fetchRoomsWithUtilities(),
+          fetchLeases(user),
+          fetchRoomInspections(),
+          fetchUtilities(),
+          fetchRoomWaitlist(user),
+        ]);
 
-      const mapped: MappedRoom[] = roomRows.map((room) => {
-        const activeLease =
-          leaseRows.find((l) => l.room_id === room.id && l.status === 'active') ?? null;
-        const pendingLease =
-          leaseRows.find((l) => l.room_id === room.id && l.status === 'pending') ?? null;
-        const latestInspection = inspRows.find((i) => i.room_id === room.id) ?? null;
+        const mapped: MappedRoom[] = roomRows.map((room) => {
+          const activeLease =
+            leaseRows.find((l) => l.room_id === room.id && l.status === 'active') ?? null;
+          const pendingLease =
+            leaseRows.find((l) => l.room_id === room.id && l.status === 'pending') ?? null;
+          const latestInspection = inspRows.find((i) => i.room_id === room.id) ?? null;
 
-        let visualStatus: VisualRoomStatus = room.status;
-        if (room.status === 'available' && pendingLease) {
-          visualStatus = 'reserved';
+          let visualStatus: VisualRoomStatus = room.status;
+          if (room.status === 'available' && pendingLease) {
+            visualStatus = 'reserved';
+          }
+
+          return {
+            ...room,
+            visualStatus,
+            activeLease,
+            pendingLease,
+            latestInspection,
+          };
+        });
+
+        setRooms(mapped);
+        setUtilities(utilRows);
+        setWaitlist(waitlistRows);
+        setSelectedRoomId((prev) => {
+          if (prev && mapped.some((r) => r.id === prev)) return prev;
+          const firstFloorRoom = mapped.find((r) => r.floor === 1) ?? mapped[0];
+          return firstFloorRoom ? firstFloorRoom.id : null;
+        });
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load floor map.', 'error');
         }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, showToast]
+  );
 
-        return {
-          ...room,
-          visualStatus,
-          activeLease,
-          pendingLease,
-          latestInspection,
-        };
-      });
-
-      setRooms(mapped);
-      setUtilities(utilRows);
-      setWaitlist(waitlistRows);
-      setSelectedRoomId((prev) => {
-        if (prev && mapped.some((r) => r.id === prev)) return prev;
-        const firstFloorRoom = mapped.find((r) => r.floor === 1) ?? mapped[0];
-        return firstFloorRoom ? firstFloorRoom.id : null;
-      });
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load floor map.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, showToast]);
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['rooms', 'utilities', 'room_utilities', 'leases', 'room_inspections', 'room_waitlist'],
+    onSync: () => loadMap(true),
+  });
 
   useEffect(() => {
     loadMap();

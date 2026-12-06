@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   createLease,
   deleteLease,
@@ -54,28 +55,39 @@ export function LeasesPage() {
   const [deleteTarget, setDeleteTarget] = useState<Lease | null>(null);
   const [endTarget, setEndTarget] = useState<Lease | null>(null);
 
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [leaseRows, roomRows, profileRows] = await Promise.all([
-        fetchLeases(user, { search, status: statusFilter }),
-        fetchRoomsWithUtilities(),
-        isAdmin ? fetchProfiles() : Promise.resolve([]),
-      ]);
-      setLeases(leaseRows);
-      setRooms(roomRows);
-      setTenants(profileRows.filter((p) => p.role === 'tenant'));
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load leases.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, search, statusFilter, isAdmin, showToast]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const [leaseRows, roomRows, profileRows] = await Promise.all([
+          fetchLeases(user, { search, status: statusFilter }),
+          fetchRoomsWithUtilities(),
+          isAdmin ? fetchProfiles() : Promise.resolve([]),
+        ]);
+        setLeases(leaseRows);
+        setRooms(roomRows);
+        setTenants(profileRows.filter((p) => p.role === 'tenant'));
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load leases.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, search, statusFilter, isAdmin, showToast]
+  );
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['leases', 'rooms', 'profiles'],
+    onSync: () => loadData(true),
+  });
 
   const getDefaultLeaseEndDate = (startIso: string) => {
     const d = new Date(`${startIso}T00:00:00`);

@@ -61,6 +61,7 @@ import {
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StatusBadge } from '../components/StatusBadge';
+import { useLiveSync } from '../hooks/useLiveSync';
 import type {
   InvoiceDetail,
   InvoiceStatus,
@@ -244,28 +245,39 @@ export function InvoicesPage() {
     refreshPaymentApiHealth();
   }, [refreshPaymentApiHealth]);
 
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [invRows, leaseRows, roomRows] = await Promise.all([
-        fetchInvoices(user, { search, status: statusFilter, method: methodFilter }),
-        isAdmin ? fetchLeases(user, { status: 'active' }) : Promise.resolve([]),
-        isAdmin ? fetchRoomsWithUtilities() : Promise.resolve([]),
-      ]);
-      setInvoices(invRows);
-      setLeases(leaseRows);
-      setRooms(roomRows);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load invoices.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, search, statusFilter, methodFilter, isAdmin, showToast]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const [invRows, leaseRows, roomRows] = await Promise.all([
+          fetchInvoices(user, { search, status: statusFilter, method: methodFilter }),
+          isAdmin ? fetchLeases(user, { status: 'active' }) : Promise.resolve([]),
+          isAdmin ? fetchRoomsWithUtilities() : Promise.resolve([]),
+        ]);
+        setInvoices(invRows);
+        setLeases(leaseRows);
+        setRooms(roomRows);
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load invoices.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, search, statusFilter, methodFilter, isAdmin, showToast]
+  );
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['invoices', 'leases', 'rooms'],
+    onSync: () => loadData(true),
+  });
 
   // Verify completed Xendit or PayMongo Checkout after redirect back to /invoices
   useEffect(() => {
@@ -615,8 +627,8 @@ export function InvoicesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        <div className="min-w-0">
           <h1 className="font-display text-2xl font-extrabold text-[#1F1212]">
             {isAdmin ? 'Billing & Monthly Payments' : 'My Monthly Billing'}
           </h1>
@@ -625,10 +637,10 @@ export function InvoicesPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {(isExternalPaymentApiConfigured || apiStatus === 'connected') && (
             <span
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
+              className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold ${
                 apiStatus === 'connected'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                   : apiStatus === 'offline'
@@ -644,9 +656,9 @@ export function InvoicesPage() {
               }`}
             >
               {isOnlineGatewayEnabled ? (
-                <ShieldCheck className="h-3.5 w-3.5" />
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <Server className="h-3.5 w-3.5" />
+                <Server className="h-3.5 w-3.5 shrink-0" />
               )}
               {apiStatus === 'connected'
                 ? isOnlineGatewayEnabled
@@ -661,10 +673,10 @@ export function InvoicesPage() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5CFCF] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#5C3D3D] shadow-xs transition hover:bg-crimson-50 hover:text-crimson-700"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5CFCF] bg-white px-3.5 text-sm font-semibold text-[#5C3D3D] shadow-xs transition hover:bg-crimson-50 hover:text-crimson-700"
             title="Export filtered invoices to CSV"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4 shrink-0" />
             Export CSV
           </button>
 
@@ -672,9 +684,9 @@ export function InvoicesPage() {
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-xl bg-crimson-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-crimson-700"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-crimson-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-crimson-700"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 shrink-0" />
               Generate Invoice
             </button>
           )}

@@ -24,6 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { fetchUnreadMessageCount } from '../lib/api';
 import { fetchSmartAlerts } from '../lib/alertsEngine';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { StatusBadge } from './StatusBadge';
 import { UserAvatar } from './UserAvatar';
 import { AiAssistantDrawer } from './AiAssistantDrawer';
@@ -65,10 +66,41 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
     refreshBadges();
     window.addEventListener('crimsonstay:messages-updated', refreshBadges);
     window.addEventListener('crimsonstay:alerts-updated', refreshBadges);
+    window.addEventListener('focus', refreshBadges);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchUnreadMessageCount(user.id).then((count) => {
+          if (active) setUnreadCount(count);
+        });
+      }
+    }, 10000);
+
+    const channel =
+      isSupabaseConfigured && supabase
+        ? supabase
+            .channel(`morastay-unread-badge-${user.id}-${Date.now()}`)
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'messages' },
+              () => {
+                fetchUnreadMessageCount(user.id).then((count) => {
+                  if (active) setUnreadCount(count);
+                });
+              }
+            )
+            .subscribe()
+        : null;
+
     return () => {
       active = false;
+      window.clearInterval(intervalId);
       window.removeEventListener('crimsonstay:messages-updated', refreshBadges);
       window.removeEventListener('crimsonstay:alerts-updated', refreshBadges);
+      window.removeEventListener('focus', refreshBadges);
+      if (channel && supabase) {
+        supabase.removeChannel(channel);
+      }
     };
   }, [user, location.pathname]);
 

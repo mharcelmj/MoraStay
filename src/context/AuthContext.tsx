@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { generateId, loadDemoDb, saveDemoDb } from '../lib/demoStore';
+import { useLiveSync } from '../hooks/useLiveSync';
 import type { Profile } from '../types/database';
 
 const DEMO_SESSION_KEY = 'crimsonstay_demo_session_uid';
@@ -220,7 +221,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   };
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     if (!user) return;
     if (isSupabaseConfigured && supabase) {
       const { data } = await supabase
@@ -228,13 +229,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .select('*')
         .eq('id', user.id)
         .maybeSingle();
-      if (data) setUser(data as Profile);
+      if (data) {
+        setUser((prev) => (JSON.stringify(prev) === JSON.stringify(data) ? prev : (data as Profile)));
+      }
     } else {
       const db = loadDemoDb();
       const found = db.profiles.find((p) => p.id === user.id);
-      if (found) setUser(found);
+      if (found) {
+        setUser((prev) => (JSON.stringify(prev) === JSON.stringify(found) ? prev : found));
+      }
     }
-  };
+  }, [user]);
+
+  // Keep user profile (name, phone, avatar, role) synced across devices logged into the same account
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['profiles'],
+    onSync: refreshProfile,
+    intervalMs: 12000,
+  });
 
   return (
     <AuthContext.Provider

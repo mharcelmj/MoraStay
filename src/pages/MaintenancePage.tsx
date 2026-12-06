@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   createMaintenanceTicket,
   deleteMaintenanceTicket,
@@ -122,37 +123,48 @@ export function MaintenancePage() {
     }
   };
 
-  const loadData = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [ticketRows, roomRows, myLeases] = await Promise.all([
-        fetchMaintenanceTickets(user, {
-          search,
-          status: statusFilter,
-          priority: priorityFilter,
-        }),
-        fetchRoomsWithUtilities(),
-        isAdmin ? Promise.resolve([]) : fetchLeases(user),
-      ]);
-      setTickets(ticketRows);
-      if (isAdmin) {
-        setRooms(roomRows);
-      } else {
-        const myRoomIds = new Set(myLeases.map((l) => l.room_id));
-        const tenantRooms = roomRows.filter((r) => myRoomIds.has(r.id));
-        setRooms(tenantRooms.length > 0 ? tenantRooms : roomRows);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const [ticketRows, roomRows, myLeases] = await Promise.all([
+          fetchMaintenanceTickets(user, {
+            search,
+            status: statusFilter,
+            priority: priorityFilter,
+          }),
+          fetchRoomsWithUtilities(),
+          isAdmin ? Promise.resolve([]) : fetchLeases(user),
+        ]);
+        setTickets(ticketRows);
+        if (isAdmin) {
+          setRooms(roomRows);
+        } else {
+          const myRoomIds = new Set(myLeases.map((l) => l.room_id));
+          const tenantRooms = roomRows.filter((r) => myRoomIds.has(r.id));
+          setRooms(tenantRooms.length > 0 ? tenantRooms : roomRows);
+        }
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load tickets.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load tickets.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, search, statusFilter, priorityFilter, isAdmin, showToast]);
+    },
+    [user, search, statusFilter, priorityFilter, isAdmin, showToast]
+  );
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['maintenance_tickets', 'rooms', 'leases'],
+    onSync: () => loadData(true),
+  });
 
   // Tenant: Create / Edit Ticket
   const openCreate = () => {

@@ -100,53 +100,60 @@ export function MessagesPage() {
     window.dispatchEvent(new CustomEvent('crimsonstay:messages-updated'));
   };
 
-  const loadSidebar = useCallback(async () => {
-    if (!user) return;
-    try {
-      const [contactRows, memberCheck, memberList] = await Promise.all([
-        fetchMessageContacts(user),
-        checkIsGroupMember(user),
-        user.role === 'admin' ? fetchGroupChatMembers() : Promise.resolve([]),
-      ]);
+  const loadSidebar = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      try {
+        const [contactRows, memberCheck, memberList] = await Promise.all([
+          fetchMessageContacts(user),
+          checkIsGroupMember(user),
+          user.role === 'admin' ? fetchGroupChatMembers() : Promise.resolve([]),
+        ]);
 
-      setContacts(contactRows);
-      setIsGroupMember(memberCheck);
-      if (user.role === 'admin') {
-        setGroupMembers(memberList);
-      }
-
-      if (memberCheck) {
-        const grpSummary = await fetchGroupChatSummary(user.id);
-        setGroupSummary(grpSummary);
-      } else {
-        setGroupSummary({
-          last_message: null,
-          last_sender_name: null,
-          last_message_at: null,
-          unread_count: 0,
-          total_count: 0,
-        });
-      }
-
-      setSelectedId((prev) => {
-        if (prev === GROUP_CHAT_ID && memberCheck) return GROUP_CHAT_ID;
-        if (prev && prev !== GROUP_CHAT_ID && contactRows.some((c) => c.profile.id === prev)) {
-          return prev;
+        setContacts(contactRows);
+        setIsGroupMember(memberCheck);
+        if (user.role === 'admin') {
+          setGroupMembers(memberList);
         }
-        if (memberCheck) return GROUP_CHAT_ID;
-        return contactRows[0]?.profile.id ?? null;
-      });
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load conversations.', 'error');
-    } finally {
-      setLoadingContacts(false);
-    }
-  }, [user, showToast]);
+
+        if (memberCheck) {
+          const grpSummary = await fetchGroupChatSummary(user.id);
+          setGroupSummary(grpSummary);
+        } else {
+          setGroupSummary({
+            last_message: null,
+            last_sender_name: null,
+            last_message_at: null,
+            unread_count: 0,
+            total_count: 0,
+          });
+        }
+
+        setSelectedId((prev) => {
+          if (prev === GROUP_CHAT_ID && memberCheck) return GROUP_CHAT_ID;
+          if (prev && prev !== GROUP_CHAT_ID && contactRows.some((c) => c.profile.id === prev)) {
+            return prev;
+          }
+          if (memberCheck) return GROUP_CHAT_ID;
+          return contactRows[0]?.profile.id ?? null;
+        });
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load conversations.', 'error');
+        }
+      } finally {
+        if (!silent) {
+          setLoadingContacts(false);
+        }
+      }
+    },
+    [user, showToast]
+  );
 
   const loadThread = useCallback(
-    async (targetId: string) => {
+    async (targetId: string, silent = false) => {
       if (!user) return;
-      setLoadingThread(true);
+      if (!silent) setLoadingThread(true);
       try {
         if (targetId === GROUP_CHAT_ID) {
           const rows = await fetchGroupMessages();
@@ -154,22 +161,55 @@ export function MessagesPage() {
           markGroupChatRead(user.id);
           setGroupSummary((prev) => ({ ...prev, unread_count: 0 }));
         } else {
-          await markThreadAsRead(user.id, targetId);
           const rows = await fetchConversationMessages(user.id, targetId);
-          setMessages(rows);
-          setContacts((prev) =>
-            prev.map((c) => (c.profile.id === targetId ? { ...c, unread_count: 0 } : c))
-          );
-          notifyUnreadRefresh();
+          const hasUnreadIncoming = rows.some((m) => m.sender_id === targetId && !m.is_read);
+          if (hasUnreadIncoming) {
+            await markThreadAsRead(user.id, targetId);
+            setMessages(
+              rows.map((m) =>
+                m.sender_id === targetId && !m.is_read ? { ...m, is_read: true } : m
+              )
+            );
+            setContacts((prev) =>
+              prev.map((c) => (c.profile.id === targetId ? { ...c, unread_count: 0 } : c))
+            );
+            notifyUnreadRefresh();
+          } else {
+            setMessages(rows);
+          }
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Failed to load messages.', 'error');
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load messages.', 'error');
+        }
       } finally {
-        setLoadingThread(false);
+        if (!silent) setLoadingThread(false);
       }
     },
     [user, showToast]
   );
+
+  // Keep latest values in refs so the Realtime channel subscribes once without thrashing
+  const selectedIdRef = useRef<string | null>(selectedId);
+  const isGroupMemberRef = useRef<boolean>(isGroupMember);
+  const loadSidebarRef = useRef(loadSidebar);
+  const loadThreadRef = useRef(loadThread);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+
+  useEffect(() => {
+    isGroupMemberRef.current = isGroupMember;
+  }, [isGroupMember]);
+
+  useEffect(() => {
+    loadSidebarRef.current = loadSidebar;
+  }, [loadSidebar]);
+
+  useEffect(() => {
+    loadThreadRef.current = loadThread;
+  }, [loadThread]);
 
   useEffect(() => {
     loadSidebar();
@@ -189,34 +229,60 @@ export function MessagesPage() {
     }
   }, [messages.length, selectedId]);
 
-  // Live Supabase Realtime listener for messages and group membership changes
+  // Live Supabase Realtime listener + silent fallback sync for cross-device reliability
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !user) return;
+
+    const syncLive = () => {
+      loadSidebarRef.current(true);
+      const activeId = selectedIdRef.current;
+      if (activeId && (activeId !== GROUP_CHAT_ID || isGroupMemberRef.current)) {
+        loadThreadRef.current(activeId, true);
+      }
+      notifyUnreadRefresh();
+    };
+
     const channel = supabase
-      .channel('crimsonstay-messages-live')
+      .channel(`morastay-messages-live-${user.id}-${Date.now()}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
         () => {
-          loadSidebar();
-          if (selectedId && (selectedId !== GROUP_CHAT_ID || isGroupMember)) {
-            loadThread(selectedId);
-          }
+          syncLive();
         }
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'group_chat_members' },
         () => {
-          loadSidebar();
+          loadSidebarRef.current(true);
         }
       )
       .subscribe();
 
+    // Fallback silent poll (every 4s while visible) + focus refresh so messages always appear across devices
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        syncLive();
+      }
+    }, 4000);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncLive();
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
     return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       supabase?.removeChannel(channel);
     };
-  }, [user, selectedId, isGroupMember, loadSidebar, loadThread]);
+  }, [user?.id]);
 
   const selectedContact =
     !isGroupSelected && selectedId

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   createEmergencyResource,
   deleteEmergencyResource,
@@ -55,28 +56,39 @@ export function EmergencyHubPage() {
     description: '',
   });
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [resRows, ownerRows] = await Promise.all([
-        fetchEmergencyResources(),
-        fetchOwnerProfiles(),
-      ]);
-      setResources(resRows);
-      setOwners(ownerRows);
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : 'Failed to load emergency hub.',
-        'error'
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const [resRows, ownerRows] = await Promise.all([
+          fetchEmergencyResources(),
+          fetchOwnerProfiles(),
+        ]);
+        setResources(resRows);
+        setOwners(ownerRows);
+      } catch (err) {
+        if (!silent) {
+          showToast(
+            err instanceof Error ? err.message : 'Failed to load emergency hub.',
+            'error'
+          );
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['emergency_resources', 'profiles'],
+    onSync: () => loadData(true),
+  });
 
   const openCreate = (defaultType: EmergencyResourceType = 'hotline') => {
     setEditing(null);

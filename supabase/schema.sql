@@ -1267,28 +1267,46 @@ CREATE POLICY "Quiet Nudges: admins delete nudges"
   USING (public.is_admin());
 
 -- ============================================================================
--- 5. SUPABASE REALTIME PUBLICATION (Live Direct Messaging)
+-- 5. SUPABASE REALTIME PUBLICATION (Live Cross-Device Sync Across All Tables)
 -- ============================================================================
 DO $$
+DECLARE
+  tbl TEXT;
+  realtime_tables TEXT[] := ARRAY[
+    'profiles',
+    'rooms',
+    'utilities',
+    'room_utilities',
+    'leases',
+    'invoices',
+    'maintenance_tickets',
+    'room_inspections',
+    'safety_checklist_items',
+    'tenant_reviews',
+    'messages',
+    'group_chat_members',
+    'house_rules',
+    'rule_acknowledgements',
+    'emergency_resources',
+    'community_polls',
+    'poll_options',
+    'poll_votes',
+    'community_suggestions',
+    'room_waitlist',
+    'quiet_nudges'
+  ];
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_publication_tables
-    WHERE pubname = 'supabase_realtime'
-      AND schemaname = 'public'
-      AND tablename = 'messages'
-  ) THEN
-    ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_publication_tables
-    WHERE pubname = 'supabase_realtime'
-      AND schemaname = 'public'
-      AND tablename = 'group_chat_members'
-  ) THEN
-    ALTER PUBLICATION supabase_realtime ADD TABLE public.group_chat_members;
-  END IF;
+  FOREACH tbl IN ARRAY realtime_tables LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = tbl
+    ) THEN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', tbl);
+    END IF;
+  END LOOP;
 END $$;
 
 -- ============================================================================

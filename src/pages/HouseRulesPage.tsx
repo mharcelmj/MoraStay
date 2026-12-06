@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLiveSync } from '../hooks/useLiveSync';
 import {
   acknowledgeAllHouseRules,
   acknowledgeHouseRule,
@@ -68,26 +69,37 @@ export function HouseRulesPage() {
     effective_date: new Date().toISOString().slice(0, 10),
   });
 
-  const loadRules = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const [rows, nudgeRows] = await Promise.all([
-        fetchHouseRules(user),
-        fetchQuietNudges(),
-      ]);
-      setRules(rows);
-      setNudges(nudgeRows);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load house rules.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, showToast]);
+  const loadRules = useCallback(
+    async (silent = false) => {
+      if (!user) return;
+      if (!silent) setLoading(true);
+      try {
+        const [rows, nudgeRows] = await Promise.all([
+          fetchHouseRules(user),
+          fetchQuietNudges(),
+        ]);
+        setRules(rows);
+        setNudges(nudgeRows);
+      } catch (err) {
+        if (!silent) {
+          showToast(err instanceof Error ? err.message : 'Failed to load house rules.', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user, showToast]
+  );
 
   useEffect(() => {
     loadRules();
   }, [loadRules]);
+
+  useLiveSync({
+    enabled: Boolean(user),
+    tables: ['house_rules', 'rule_acknowledgements', 'quiet_nudges'],
+    onSync: () => loadRules(true),
+  });
 
   const openCreate = () => {
     setEditing(null);
