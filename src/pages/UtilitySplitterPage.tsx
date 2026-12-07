@@ -29,13 +29,35 @@ const DEFAULT_BOARDERS: BoarderInput[] = [
   { id: 'b-4', name: 'Boarder 4', daysStayed: 30, usageWeight: 1 },
 ];
 
+const SPLITTER_STORAGE_PREFIX = 'morastay_utility_splitter_';
+
+function loadSavedSplitterRoom(userId?: string): string {
+  if (!userId) return '';
+  try {
+    return localStorage.getItem(`${SPLITTER_STORAGE_PREFIX}${userId}`) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveSplitterRoom(userId: string | undefined, roomId: string): void {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`${SPLITTER_STORAGE_PREFIX}${userId}`, roomId);
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export function UtilitySplitterPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const isAdmin = user?.role === 'admin';
 
   const [sharedRooms, setSharedRooms] = useState<RoomWithUtilities[]>([]);
-  const [selectedRoomId, setSelectedRoomId] = useState<string>('');
+  const [selectedRoomId, setSelectedRoomId] = useState<string>(() =>
+    loadSavedSplitterRoom(user?.id)
+  );
   const [boarderCount, setBoarderCount] = useState<number>(2);
   const [splitRule, setSplitRule] = useState<SplitRule>('equal');
   const [expenses, setExpenses] = useState<SharedExpenseItem[]>([]);
@@ -51,11 +73,13 @@ export function UtilitySplitterPage() {
     const multi = allRooms.filter((r) => r.capacity >= 2);
     setSharedRooms(multi);
 
+    const savedId = keepRoomId || loadSavedSplitterRoom(user?.id);
     const target =
-      (keepRoomId && multi.find((r) => r.id === keepRoomId)) || multi[0] || allRooms[0];
+      (savedId && multi.find((r) => r.id === savedId)) || multi[0] || allRooms[0];
 
     if (target) {
       setSelectedRoomId(target.id);
+      saveSplitterRoom(user?.id, target.id);
       setBoarderCount(Math.min(4, Math.max(2, target.capacity)));
       if (target.utilities.length > 0) {
         setExpenses(
@@ -84,10 +108,12 @@ export function UtilitySplitterPage() {
 
   useEffect(() => {
     loadSharedData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const handleLoadSharedRoom = (roomId: string) => {
     setSelectedRoomId(roomId);
+    saveSplitterRoom(user?.id, roomId);
     const room = sharedRooms.find((r) => r.id === roomId);
     if (!room) return;
     setBoarderCount(Math.min(4, Math.max(2, room.capacity)));

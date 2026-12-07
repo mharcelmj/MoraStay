@@ -11,40 +11,95 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { fetchRoomsWithUtilities, saveRoomUtilities, updateRoom } from '../lib/api';
+import { fetchLeases, fetchRoomsWithUtilities, saveRoomUtilities, updateRoom } from '../lib/api';
 import { formatCurrency } from '../lib/format';
 import type { RoomWithUtilities } from '../types/database';
+
+interface SavedBudgetPrefs {
+  selectedRoomId?: string;
+  monthlyIncome?: number;
+  livingExpenses?: number;
+  leaseMonths?: number;
+}
+
+function getBudgetStorageKey(userId: string): string {
+  return `morastay_budget_calc_${userId}`;
+}
+
+function loadBudgetPrefs(userId?: string): SavedBudgetPrefs {
+  if (!userId) return {};
+  try {
+    const raw = localStorage.getItem(getBudgetStorageKey(userId));
+    return raw ? (JSON.parse(raw) as SavedBudgetPrefs) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveBudgetPrefs(userId: string | undefined, patch: SavedBudgetPrefs): void {
+  if (!userId) return;
+  try {
+    const prev = loadBudgetPrefs(userId);
+    localStorage.setItem(getBudgetStorageKey(userId), JSON.stringify({ ...prev, ...patch }));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export function BudgetCalculatorPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const isAdmin = user?.role === 'admin';
 
+  const initialPrefs = loadBudgetPrefs(user?.id);
+
   const [rooms, setRooms] = useState<RoomWithUtilities[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // Selected room
-  const [selectedRoomId, setSelectedRoomId] = useState<string>('');
+  const [selectedRoomId, setSelectedRoomId] = useState<string>(initialPrefs.selectedRoomId ?? '');
 
   // Admin editable pricing state for selected room
   const [adminRent, setAdminRent] = useState<number>(5500);
   const [adminUtilFees, setAdminUtilFees] = useState<Record<string, number>>({});
 
   // Tenant simplified calculator inputs
-  const [monthlyIncome, setMonthlyIncome] = useState<number>(20000);
-  const [livingExpenses, setLivingExpenses] = useState<number>(7000);
-  const [leaseMonths, setLeaseMonths] = useState<number>(12);
+  const [monthlyIncome, setMonthlyIncome] = useState<number>(
+    typeof initialPrefs.monthlyIncome === 'number' ? initialPrefs.monthlyIncome : 20000
+  );
+  const [livingExpenses, setLivingExpenses] = useState<number>(
+    typeof initialPrefs.livingExpenses === 'number' ? initialPrefs.livingExpenses : 7000
+  );
+  const [leaseMonths, setLeaseMonths] = useState<number>(
+    typeof initialPrefs.leaseMonths === 'number' ? initialPrefs.leaseMonths : 12
+  );
+
+  // Persist tenant inputs whenever they change
+  useEffect(() => {
+    if (!user?.id) return;
+    saveBudgetPrefs(user.id, { monthlyIncome, livingExpenses, leaseMonths });
+  }, [user?.id, monthlyIncome, livingExpenses, leaseMonths]);
 
   const loadRooms = async (keepSelectedId?: string) => {
-    const roomRows = await fetchRoomsWithUtilities();
+    const [roomRows, leaseRows] = await Promise.all([
+      fetchRoomsWithUtilities(),
+      user && !isAdmin ? fetchLeases(user).catch(() => []) : Promise.resolve([]),
+    ]);
     setRooms(roomRows);
+
+    const savedId = keepSelectedId || loadBudgetPrefs(user?.id).selectedRoomId;
+    const myActiveLeaseRoomId = leaseRows.find((l) => l.status === 'active')?.room_id;
+
     const target =
-      (keepSelectedId && roomRows.find((r) => r.id === keepSelectedId)) ||
+      (savedId && roomRows.find((r) => r.id === savedId)) ||
+      (myActiveLeaseRoomId && roomRows.find((r) => r.id === myActiveLeaseRoomId)) ||
       roomRows.find((r) => r.status === 'available') ||
       roomRows[0];
+
     if (target) {
       setSelectedRoomId(target.id);
+      saveBudgetPrefs(user?.id, { selectedRoomId: target.id });
       setAdminRent(target.monthly_rate);
       const map: Record<string, number> = {};
       for (const u of target.utilities) {
@@ -56,12 +111,14 @@ export function BudgetCalculatorPage() {
 
   useEffect(() => {
     loadRooms().finally(() => setLoading(false));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const selectedRoom = rooms.find((r) => r.id === selectedRoomId) ?? null;
 
   const handleRoomChange = (roomId: string) => {
     setSelectedRoomId(roomId);
+    saveBudgetPrefs(user?.id, { selectedRoomId: roomId });
     const room = rooms.find((r) => r.id === roomId);
     if (room) {
       setAdminRent(room.monthly_rate);
