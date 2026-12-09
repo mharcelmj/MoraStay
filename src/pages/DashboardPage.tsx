@@ -184,7 +184,7 @@ export function DashboardPage() {
               {isAdmin ? (
                 <>
                   <ReceiptText className="h-4 w-4" />
-                  Billing
+                  Invoices
                 </>
               ) : (
                 <>
