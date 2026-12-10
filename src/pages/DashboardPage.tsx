@@ -317,11 +317,11 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Prominent Full-Width Resident Dashboard Hub Cards */}
+      {/* Compact Full-Width Resident Dashboard Section Bar */}
       {!isAdmin && (
         <section
           aria-label="Resident dashboard sections"
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
         >
           {tenantTabs.map(({ id, label, subtitle, icon: Icon, iconBg }) => {
             const active = tenantTab === id;
@@ -330,41 +330,29 @@ export function DashboardPage() {
                 key={id}
                 type="button"
                 onClick={() => setTenantTab(id)}
-                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left transition-all ${
+                className={`group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-all ${
                   active
-                    ? 'border-2 border-[#DC2626] bg-gradient-to-br from-[#1E1B1B] via-[#261617] to-[#3A1214] text-white shadow-md shadow-black/20'
-                    : 'border border-[#EFE0E0] bg-white hover:border-[#DC2626]/60 hover:shadow-sm'
+                    ? 'border border-[#DC2626] bg-gradient-to-r from-[#1E1B1B] via-[#261617] to-[#3A1214] text-white shadow-sm'
+                    : 'border border-[#EFE0E0] bg-white hover:border-[#DC2626]/60'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
-                      active
-                        ? 'bg-[#DC2626] text-white shadow-xs'
-                        : `${iconBg} ring-1 ring-black/5`
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  {active ? (
-                    <span className="rounded-full bg-[#DC2626]/30 px-2 py-0.5 text-[10px] font-bold tracking-wide text-red-200 uppercase ring-1 ring-[#DC2626]/50">
-                      Viewing
-                    </span>
-                  ) : (
-                    <ArrowRight className="h-4 w-4 text-[#856262] transition group-hover:translate-x-0.5 group-hover:text-crimson-700" />
-                  )}
-                </div>
-
-                <div className="mt-3">
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+                    active ? 'bg-[#DC2626] text-white' : `${iconBg} ring-1 ring-black/5`
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
                   <p
-                    className={`font-display text-sm font-extrabold leading-tight ${
+                    className={`truncate font-display text-[13px] font-bold leading-tight ${
                       active ? 'text-white' : 'text-[#1F1212]'
                     }`}
                   >
                     {label}
                   </p>
                   <p
-                    className={`mt-0.5 truncate text-xs font-medium ${
+                    className={`mt-0.5 truncate text-[11px] font-medium leading-tight ${
                       active ? 'text-stone-300' : 'text-[#6B4B4B]'
                     }`}
                   >
