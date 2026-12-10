@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   BedDouble,
   Building2,
   Calculator,
@@ -9,6 +11,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Columns2,
   Compass,
   Edit3,
   FilePlus2,
@@ -46,12 +49,15 @@ import {
 } from '../lib/api';
 import { formatCurrency, formatDate } from '../lib/format';
 import { compressRoomPhoto, getRoomImageUrl } from '../lib/roomImages';
+import { buildFloorBlueprintRows, getRoomWingLabel } from '../lib/roomLayout';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { StatusBadge } from '../components/StatusBadge';
 import type {
   Lease,
   RoomInspection,
+  RoomMapLayout,
+  RoomPlacementMode,
   RoomStatus,
   RoomType,
   RoomWaitlistEntry,
@@ -235,6 +241,8 @@ export function RoomMapPage() {
     status: 'available' as RoomStatus,
     description: '',
     image_url: null as string | null,
+    placement: 'bottom' as 'default' | RoomPlacementMode,
+    anchor_room: '',
   });
 
   // Admin Room Utilities Assignment Modal
@@ -430,6 +438,9 @@ export function RoomMapPage() {
   // Admin: Room Create / Edit / Delete
   const openCreateRoom = () => {
     setEditingRoom(null);
+    const sameFloorRooms = rooms
+      .filter((r) => r.floor === selectedFloor)
+      .sort((a, b) => a.room_number.localeCompare(b.room_number, undefined, { numeric: true }));
     setRoomForm({
       room_number: '',
       floor: selectedFloor,
@@ -439,12 +450,17 @@ export function RoomMapPage() {
       status: 'available',
       description: '',
       image_url: null,
+      placement: sameFloorRooms.length > 0 ? 'bottom' : 'top',
+      anchor_room: sameFloorRooms[sameFloorRooms.length - 1]?.room_number ?? '',
     });
     setRoomModalOpen(true);
   };
 
   const openEditRoom = (room: RoomWithUtilities) => {
     setEditingRoom(room);
+    const sameFloorOtherRooms = rooms
+      .filter((r) => r.floor === room.floor && r.id !== room.id)
+      .sort((a, b) => a.room_number.localeCompare(b.room_number, undefined, { numeric: true }));
     setRoomForm({
       room_number: room.room_number,
       floor: room.floor,
@@ -454,8 +470,37 @@ export function RoomMapPage() {
       status: room.status,
       description: room.description ?? '',
       image_url: room.image_url ?? null,
+      placement: room.map_layout?.placement ?? 'default',
+      anchor_room:
+        room.map_layout?.anchor_room ??
+        sameFloorOtherRooms[0]?.room_number ??
+        '',
     });
     setRoomModalOpen(true);
+  };
+
+  const handleRoomFormFloorChange = (nextFloor: number) => {
+    const candidateAnchors = rooms
+      .filter((r) => r.floor === nextFloor && r.id !== editingRoom?.id)
+      .sort((a, b) => a.room_number.localeCompare(b.room_number, undefined, { numeric: true }));
+    setRoomForm((prev) => {
+      const anchorStillValid = candidateAnchors.some(
+        (r) => r.room_number.toLowerCase() === prev.anchor_room.toLowerCase()
+      );
+      const nextAnchor = anchorStillValid
+        ? prev.anchor_room
+        : candidateAnchors[candidateAnchors.length - 1]?.room_number ?? '';
+      const nextPlacement =
+        prev.placement === 'next_to' && candidateAnchors.length === 0
+          ? 'bottom'
+          : prev.placement;
+      return {
+        ...prev,
+        floor: nextFloor,
+        anchor_room: nextAnchor,
+        placement: nextPlacement,
+      };
+    });
   };
 
   const handleRoomFormPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -476,15 +521,39 @@ export function RoomMapPage() {
       showToast('Enter a valid room number and positive monthly rate.', 'error');
       return;
     }
+    if (roomForm.placement === 'next_to' && !roomForm.anchor_room.trim()) {
+      showToast('Select an existing room on this floor to extend next to.', 'error');
+      return;
+    }
+
+    const mapLayout: RoomMapLayout | null =
+      roomForm.placement === 'default'
+        ? null
+        : roomForm.placement === 'next_to'
+          ? { placement: 'next_to', anchor_room: roomForm.anchor_room.trim() }
+          : { placement: roomForm.placement, anchor_room: null };
+
+    const payload = {
+      room_number: roomForm.room_number.trim(),
+      floor: roomForm.floor,
+      room_type: roomForm.room_type,
+      capacity: roomForm.capacity,
+      monthly_rate: roomForm.monthly_rate,
+      status: roomForm.status,
+      description: roomForm.description,
+      image_url: roomForm.image_url,
+      map_layout: mapLayout,
+    };
+
     setSaving(true);
     try {
       if (editingRoom) {
-        await updateRoom(editingRoom.id, roomForm);
-        showToast(`Room ${roomForm.room_number} updated.`);
+        await updateRoom(editingRoom.id, payload);
+        showToast(`Room ${payload.room_number} updated.`);
       } else {
-        const created = await createRoom(roomForm);
-        showToast(`Room ${roomForm.room_number} added to Floor ${roomForm.floor}.`);
-        setSelectedFloor(roomForm.floor);
+        const created = await createRoom(payload);
+        showToast(`Room ${payload.room_number} added to Floor ${payload.floor}.`);
+        setSelectedFloor(payload.floor);
         if (created?.id) setSelectedRoomId(created.id);
       }
       setRoomModalOpen(false);
@@ -617,9 +686,13 @@ export function RoomMapPage() {
     (r) => statusFilter === 'all' || r.visualStatus === statusFilter
   );
 
-  const splitIdx = Math.ceil(filteredFloorRooms.length / 2);
-  const northWingRooms = filteredFloorRooms.slice(0, splitIdx);
-  const southWingRooms = filteredFloorRooms.slice(splitIdx);
+  const visibleFloorIds = new Set(filteredFloorRooms.map((r) => r.id));
+  const { northRows, southRows } = buildFloorBlueprintRows(floorRoomsAll, visibleFloorIds);
+
+  const formFloorRooms = rooms
+    .filter((r) => r.floor === roomForm.floor)
+    .sort((a, b) => a.room_number.localeCompare(b.room_number, undefined, { numeric: true }));
+  const formAnchorCandidates = formFloorRooms.filter((r) => r.id !== editingRoom?.id);
 
   const selectedRoom =
     rooms.find((r) => r.id === selectedRoomId) ?? filteredFloorRooms[0] ?? rooms[0] ?? null;
@@ -842,28 +915,39 @@ export function RoomMapPage() {
                         ) : (
                           <>
                             {/* NORTH WING */}
-                            <div>
-                              <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-extrabold tracking-widest text-[#7C5A5A] uppercase">
-                                <span>North Wing (Street View)</span>
-                                <span>Blue Bars = Windows</span>
+                            {northRows.length > 0 && (
+                              <div>
+                                <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-extrabold tracking-widest text-[#7C5A5A] uppercase">
+                                  <span>North Wing (Street View)</span>
+                                  <span>Blue Bars = Windows</span>
+                                </div>
+                                <div className="space-y-3">
+                                  {northRows.map((row, rowIdx) => (
+                                    <div
+                                      key={`north-row-${rowIdx}-${row.map((r) => r.id).join('-')}`}
+                                      className={
+                                        row.length === 1
+                                          ? 'grid grid-cols-1 gap-3'
+                                          : row.length === 2
+                                            ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+                                            : 'grid grid-flow-col auto-cols-[minmax(160px,1fr)] gap-3 overflow-x-auto pb-1'
+                                      }
+                                    >
+                                      {row.map((room) => (
+                                        <BlueprintRoomBlock
+                                          key={room.id}
+                                          room={room}
+                                          selected={selectedRoom?.id === room.id}
+                                          wing="north"
+                                          isAdmin={isAdmin}
+                                          onSelect={() => setSelectedRoomId(room.id)}
+                                        />
+                                      ))}
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
-                              <div
-                                className={`grid grid-cols-1 gap-3 ${
-                                  northWingRooms.length >= 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'
-                                }`}
-                              >
-                                {northWingRooms.map((room) => (
-                                  <BlueprintRoomBlock
-                                    key={room.id}
-                                    room={room}
-                                    selected={selectedRoom?.id === room.id}
-                                    wing="north"
-                                    isAdmin={isAdmin}
-                                    onSelect={() => setSelectedRoomId(room.id)}
-                                  />
-                                ))}
-                              </div>
-                            </div>
+                            )}
 
                             {/* CENTRAL CORRIDOR */}
                             <div className="relative flex flex-wrap items-center justify-between gap-2 rounded-xl border-y-2 border-dashed border-[#D6B4B4] bg-[#FBF4F4] px-4 py-3 text-[11px] font-bold text-[#6B4B4B]">
@@ -893,22 +977,31 @@ export function RoomMapPage() {
                             </div>
 
                             {/* SOUTH WING */}
-                            {southWingRooms.length > 0 && (
+                            {southRows.length > 0 && (
                               <div>
-                                <div
-                                  className={`grid grid-cols-1 gap-3 ${
-                                    southWingRooms.length >= 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'
-                                  }`}
-                                >
-                                  {southWingRooms.map((room) => (
-                                    <BlueprintRoomBlock
-                                      key={room.id}
-                                      room={room}
-                                      selected={selectedRoom?.id === room.id}
-                                      wing="south"
-                                      isAdmin={isAdmin}
-                                      onSelect={() => setSelectedRoomId(room.id)}
-                                    />
+                                <div className="space-y-3">
+                                  {southRows.map((row, rowIdx) => (
+                                    <div
+                                      key={`south-row-${rowIdx}-${row.map((r) => r.id).join('-')}`}
+                                      className={
+                                        row.length === 1
+                                          ? 'grid grid-cols-1 gap-3'
+                                          : row.length === 2
+                                            ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+                                            : 'grid grid-flow-col auto-cols-[minmax(160px,1fr)] gap-3 overflow-x-auto pb-1'
+                                      }
+                                    >
+                                      {row.map((room) => (
+                                        <BlueprintRoomBlock
+                                          key={room.id}
+                                          room={room}
+                                          selected={selectedRoom?.id === room.id}
+                                          wing="south"
+                                          isAdmin={isAdmin}
+                                          onSelect={() => setSelectedRoomId(room.id)}
+                                        />
+                                      ))}
+                                    </div>
                                   ))}
                                 </div>
                                 <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] font-extrabold tracking-widest text-[#7C5A5A] uppercase">
@@ -1494,7 +1587,8 @@ export function RoomMapPage() {
         open={roomModalOpen}
         onClose={() => setRoomModalOpen(false)}
         title={editingRoom ? `Edit Room ${editingRoom.room_number}` : 'Add New Boarding Room'}
-        subtitle="Configure room number, floor, type, capacity, and monthly rate"
+        subtitle="Configure room number, floor placement, type, capacity, and monthly rate"
+        maxWidthClass="max-w-xl"
       >
         <form onSubmit={handleSaveRoom} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1518,11 +1612,133 @@ export function RoomMapPage() {
                 min={1}
                 max={20}
                 value={roomForm.floor}
-                onChange={(e) => setRoomForm({ ...roomForm, floor: Number(e.target.value) })}
+                onChange={(e) => handleRoomFormFloorChange(Number(e.target.value))}
                 className="w-full rounded-xl border border-[#E5CFCF] px-3 py-2 text-sm outline-none focus:border-crimson-600"
                 required
               />
             </div>
+          </div>
+
+          {/* Floor Plan Placement Options */}
+          <div className="space-y-2.5 rounded-xl border border-[#E5CFCF] bg-[#FCF9F9] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-[#1F1212]">
+                Floor Plan Placement (Floor {roomForm.floor})
+              </label>
+              {editingRoom && (
+                <button
+                  type="button"
+                  onClick={() => setRoomForm((prev) => ({ ...prev, placement: 'default' }))}
+                  className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold transition ${
+                    roomForm.placement === 'default'
+                      ? 'bg-crimson-600 text-white'
+                      : 'border border-[#E5CFCF] bg-white text-[#5C3D3D] hover:bg-crimson-50'
+                  }`}
+                >
+                  Keep Default Slot
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setRoomForm((prev) => ({ ...prev, placement: 'top' }))}
+                className={`flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition ${
+                  roomForm.placement === 'top'
+                    ? 'border-crimson-500 bg-crimson-50/70 ring-1 ring-crimson-300'
+                    : 'border-[#EFE0E0] bg-white hover:border-crimson-300'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1F1212]">
+                  <ArrowUp className="h-3.5 w-3.5 text-crimson-600" />
+                  Add on Top
+                </span>
+                <span className="text-[11px] leading-snug text-[#6B4B4B]">
+                  New full row in North Wing
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRoomForm((prev) => ({ ...prev, placement: 'bottom' }))}
+                className={`flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition ${
+                  roomForm.placement === 'bottom'
+                    ? 'border-crimson-500 bg-crimson-50/70 ring-1 ring-crimson-300'
+                    : 'border-[#EFE0E0] bg-white hover:border-crimson-300'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1F1212]">
+                  <ArrowDown className="h-3.5 w-3.5 text-crimson-600" />
+                  Add on Bottom
+                </span>
+                <span className="text-[11px] leading-snug text-[#6B4B4B]">
+                  New full row in South Wing
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={formAnchorCandidates.length === 0}
+                onClick={() =>
+                  setRoomForm((prev) => ({
+                    ...prev,
+                    placement: 'next_to',
+                    anchor_room:
+                      prev.anchor_room ||
+                      formAnchorCandidates[formAnchorCandidates.length - 1]?.room_number ||
+                      '',
+                  }))
+                }
+                className={`flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  roomForm.placement === 'next_to'
+                    ? 'border-crimson-500 bg-crimson-50/70 ring-1 ring-crimson-300'
+                    : 'border-[#EFE0E0] bg-white hover:border-crimson-300'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1F1212]">
+                  <Columns2 className="h-3.5 w-3.5 text-crimson-600" />
+                  Extend Next To
+                </span>
+                <span className="text-[11px] leading-snug text-[#6B4B4B]">
+                  {formAnchorCandidates.length > 0
+                    ? 'Beside an existing room'
+                    : `No rooms on Floor ${roomForm.floor} yet`}
+                </span>
+              </button>
+            </div>
+
+            {roomForm.placement === 'next_to' && formAnchorCandidates.length > 0 && (
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[#5C3D3D]">
+                  Extend Next to Which Room? *
+                </label>
+                <select
+                  value={roomForm.anchor_room}
+                  onChange={(e) => setRoomForm((prev) => ({ ...prev, anchor_room: e.target.value }))}
+                  className="w-full rounded-xl border border-[#E5CFCF] bg-white px-3 py-2 text-xs font-semibold text-[#1F1212] outline-none focus:border-crimson-600"
+                  required
+                >
+                  {formAnchorCandidates.map((candidate) => (
+                    <option key={candidate.id} value={candidate.room_number}>
+                      Room {candidate.room_number} — {candidate.room_type} (
+                      {getRoomWingLabel(candidate.room_number, formFloorRooms)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <p className="text-[11px] leading-relaxed text-[#6B4B4B]">
+              {roomForm.placement === 'top' &&
+                `Room ${roomForm.room_number || 'new'} will be added as its own full-width row at the top (North Wing) without splitting existing rooms.`}
+              {roomForm.placement === 'bottom' &&
+                `Room ${roomForm.room_number || 'new'} will be added as its own full-width row at the bottom (South Wing) without splitting existing rooms.`}
+              {roomForm.placement === 'next_to' &&
+                `Room ${roomForm.room_number || 'new'} will extend side-by-side right next to Room ${roomForm.anchor_room || 'selected'}; all other rows remain unchanged.`}
+              {roomForm.placement === 'default' &&
+                'Keeps this room in its original floor plan position without modifying other rooms.'}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

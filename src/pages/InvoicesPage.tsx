@@ -195,9 +195,12 @@ export function InvoicesPage() {
 </head>
 <body>
   <div class="header">
-    <div>
-      <div class="brand">MoraStay</div>
-      <div style="font-size:12px;color:#6b4b4b;">Boarding House Official Payment Receipt</div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="${window.location.origin}/morastay-logo.jpg" alt="MoraStay logo" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid #ecd6d6;" />
+      <div>
+        <div class="brand">MoraStay</div>
+        <div style="font-size:12px;color:#6b4b4b;">Boarding House Official Payment Receipt</div>
+      </div>
     </div>
     <span class="badge">PAID</span>
   </div>

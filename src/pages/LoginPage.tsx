@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Building2, Lock, Mail, Moon, Sun } from 'lucide-react';
+import { ArrowRight, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
@@ -49,8 +49,12 @@ export function LoginPage() {
         <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-red-600/20 blur-3xl" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
-            <Building2 className="h-6 w-6 text-rose-100" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F5F4F0] ring-1 ring-white/25 shadow-sm">
+            <img
+              src="/morastay-logo.jpg"
+              alt="MoraStay logo"
+              className="h-full w-full scale-[1.35] object-cover"
+            />
           </div>
           <div>
             <p className="font-display text-xl font-extrabold tracking-tight">MoraStay</p>

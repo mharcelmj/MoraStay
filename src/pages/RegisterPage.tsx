@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, Lock, Mail, Moon, Phone, Sun, User, UserPlus } from 'lucide-react';
+import { Lock, Mail, Moon, Phone, Sun, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
@@ -69,8 +69,12 @@ export function RegisterPage() {
 
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-crimson-700 text-white shadow-md shadow-crimson-900/20">
-            <Building2 className="h-6 w-6" />
+          <div className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-[#F5F4F0] shadow-md shadow-crimson-900/15 ring-1 ring-[#ECD6D6]">
+            <img
+              src="/morastay-logo.jpg"
+              alt="MoraStay logo"
+              className="h-full w-full scale-[1.3] object-cover"
+            />
           </div>
           <h1 className="mt-4 font-display text-2xl font-extrabold text-[#1F1212]">
             Create Tenant Account

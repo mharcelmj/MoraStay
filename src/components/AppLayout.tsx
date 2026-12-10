@@ -4,7 +4,6 @@ import {
   Award,
   Bell,
   BookOpenCheck,
-  Building2,
   Calculator,
   ClipboardCheck,
   FileSignature,
@@ -187,8 +186,12 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
       {/* Brand Header */}
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-            <Building2 className="h-5 w-5 text-rose-100" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F5F4F0] ring-1 ring-white/25 shadow-xs">
+            <img
+              src="/morastay-logo.jpg"
+              alt="MoraStay logo"
+              className="h-full w-full scale-[1.35] object-cover"
+            />
           </div>
           <div className="min-w-0">
             <p className="font-display text-lg font-extrabold leading-tight tracking-tight text-white">
@@ -333,7 +336,13 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2 lg:hidden">
-              <Building2 className="h-5 w-5 text-crimson-700" />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F5F4F0] ring-1 ring-[#ECD6D6]">
+                <img
+                  src="/morastay-logo.jpg"
+                  alt="MoraStay logo"
+                  className="h-full w-full scale-[1.35] object-cover"
+                />
+              </div>
               <span className="font-display text-base font-extrabold text-[#3B090E]">
                 MoraStay
               </span>

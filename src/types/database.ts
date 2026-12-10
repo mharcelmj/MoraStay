@@ -2,6 +2,12 @@ export type UserRole = 'admin' | 'tenant';
 
 export type RoomType = 'Single' | 'Double' | 'Quad' | 'Studio';
 export type RoomStatus = 'available' | 'occupied' | 'maintenance';
+export type RoomPlacementMode = 'top' | 'bottom' | 'next_to';
+
+export interface RoomMapLayout {
+  placement: RoomPlacementMode;
+  anchor_room?: string | null;
+}
 export type LeaseStatus = 'pending' | 'active' | 'ended' | 'cancelled';
 export type InvoiceStatus = 'unpaid' | 'paid' | 'overdue';
 export type PaymentMethod =
@@ -59,6 +65,7 @@ export interface Room {
   status: RoomStatus;
   description: string | null;
   image_url?: string | null;
+  map_layout?: RoomMapLayout | null;
   created_at: string;
 }
 

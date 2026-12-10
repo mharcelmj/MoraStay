@@ -5,6 +5,10 @@ import {
   saveDemoDb,
   syncRoomOccupancyInDemo,
 } from './demoStore';
+import {
+  encodeRoomDescriptionLayout,
+  parseRoomDescriptionLayout,
+} from './roomLayout';
 import type {
   BoardingHouseTrustScore,
   CommunityPoll,
@@ -30,6 +34,7 @@ import type {
   QuietNudgeStatus,
   Room,
   RoomInspection,
+  RoomMapLayout,
   RoomStatus,
   RoomType,
   RoomWaitlistEntry,
@@ -98,6 +103,7 @@ export async function fetchRoomsWithUtilities(filters?: {
         (sum: number, u: { monthly_fee: number }) => sum + u.monthly_fee,
         0
       );
+      const parsed = parseRoomDescriptionLayout(r.description, r.map_layout ?? null);
       return {
         id: r.id,
         room_number: r.room_number,
@@ -106,8 +112,9 @@ export async function fetchRoomsWithUtilities(filters?: {
         capacity: r.capacity,
         monthly_rate: Number(r.monthly_rate),
         status: r.status,
-        description: r.description,
+        description: parsed.description,
         image_url: r.image_url ?? null,
+        map_layout: parsed.map_layout,
         created_at: r.created_at,
         utilities: utils,
         total_utilities_fee: totalUtils,
@@ -131,12 +138,14 @@ export async function fetchRoomsWithUtilities(filters?: {
   }
   if (filters?.search?.trim()) {
     const q = filters.search.trim().toLowerCase();
-    rooms = rooms.filter(
-      (r) =>
+    rooms = rooms.filter((r) => {
+      const parsed = parseRoomDescriptionLayout(r.description, r.map_layout ?? null);
+      return (
         r.room_number.toLowerCase().includes(q) ||
-        (r.description ?? '').toLowerCase().includes(q) ||
+        (parsed.description ?? '').toLowerCase().includes(q) ||
         r.room_type.toLowerCase().includes(q)
-    );
+      );
+    });
   }
 
   return rooms.map((r) => {
@@ -151,8 +160,11 @@ export async function fetchRoomsWithUtilities(filters?: {
         };
       });
     const totalUtils = utils.reduce((sum, u) => sum + u.monthly_fee, 0);
+    const parsed = parseRoomDescriptionLayout(r.description, r.map_layout ?? null);
     return {
       ...r,
+      description: parsed.description,
+      map_layout: parsed.map_layout,
       utilities: utils,
       total_utilities_fee: totalUtils,
       total_monthly_package: Number(r.monthly_rate) + totalUtils,
@@ -169,21 +181,34 @@ export async function createRoom(input: {
   status: RoomStatus;
   description: string;
   image_url?: string | null;
+  map_layout?: RoomMapLayout | null;
 }): Promise<Room> {
   if (isSupabaseConfigured && supabase) {
+    const { map_layout, description, ...rest } = input;
+    const encodedDescription = encodeRoomDescriptionLayout(description, map_layout);
     const { data, error } = await supabase
       .from('rooms')
-      .insert(input)
+      .insert({
+        ...rest,
+        room_number: rest.room_number.trim(),
+        description: encodedDescription,
+      })
       .select()
       .single();
     if (error) throw new Error(error.message);
-    return data as Room;
+    const parsed = parseRoomDescriptionLayout(data.description, map_layout ?? null);
+    return {
+      ...(data as Room),
+      description: parsed.description,
+      map_layout: parsed.map_layout,
+    };
   }
 
   const db = loadDemoDb();
   if (db.rooms.some((r) => r.room_number.toLowerCase() === input.room_number.trim().toLowerCase())) {
     throw new Error(`Room ${input.room_number} already exists.`);
   }
+  const parsed = parseRoomDescriptionLayout(input.description, input.map_layout ?? null);
   const created: Room = {
     id: generateId('r'),
     room_number: input.room_number.trim(),
@@ -192,8 +217,9 @@ export async function createRoom(input: {
     capacity: input.capacity,
     monthly_rate: input.monthly_rate,
     status: input.status,
-    description: input.description.trim() || null,
+    description: parsed.description,
     image_url: input.image_url ?? null,
+    map_layout: parsed.map_layout,
     created_at: new Date().toISOString(),
   };
   db.rooms.push(created);
@@ -206,7 +232,24 @@ export async function updateRoom(
   input: Partial<Omit<Room, 'id' | 'created_at'>>
 ): Promise<void> {
   if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.from('rooms').update(input).eq('id', id);
+    const { map_layout, description, ...rest } = input;
+    const payload: Record<string, unknown> = { ...rest };
+    if ('description' in input || 'map_layout' in input) {
+      let baseDescription = description;
+      let nextLayout = map_layout;
+      if (!('description' in input) || !('map_layout' in input)) {
+        const { data: existing } = await supabase
+          .from('rooms')
+          .select('description')
+          .eq('id', id)
+          .single();
+        const parsedExisting = parseRoomDescriptionLayout(existing?.description ?? null);
+        if (!('description' in input)) baseDescription = parsedExisting.description;
+        if (!('map_layout' in input)) nextLayout = parsedExisting.map_layout;
+      }
+      payload.description = encodeRoomDescriptionLayout(baseDescription, nextLayout);
+    }
+    const { error } = await supabase.from('rooms').update(payload).eq('id', id);
     if (error) throw new Error(error.message);
     return;
   }
@@ -214,7 +257,21 @@ export async function updateRoom(
   const db = loadDemoDb();
   const idx = db.rooms.findIndex((r) => r.id === id);
   if (idx === -1) throw new Error('Room not found.');
-  db.rooms[idx] = { ...db.rooms[idx], ...input };
+  const existing = db.rooms[idx];
+  const nextDescription =
+    'description' in input
+      ? (input.description?.trim() || null)
+      : existing.description;
+  const nextLayout =
+    'map_layout' in input
+      ? (input.map_layout ?? null)
+      : (existing.map_layout ?? null);
+  db.rooms[idx] = {
+    ...existing,
+    ...input,
+    description: nextDescription,
+    map_layout: nextLayout,
+  };
   saveDemoDb(db);
 }
 
