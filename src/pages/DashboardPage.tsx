@@ -226,34 +226,14 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Role-Distinct Welcome Banner */}
-      <section
-        className={`relative overflow-hidden rounded-2xl p-6 text-white shadow-md sm:p-7 ${
-          isAdmin
-            ? 'bg-gradient-to-r from-[#7F1D1D] via-[#991B1B] to-[#6B0F1A] shadow-crimson-950/15'
-            : 'bg-gradient-to-r from-[#1E1B1B] via-[#2B1516] to-[#991B1B] shadow-black/25'
-        }`}
-      >
-        <div
-          className={`pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full blur-3xl ${
-            isAdmin ? 'bg-white/10' : 'bg-[#DC2626]/35'
-          }`}
-        />
-        {!isAdmin && (
-          <div className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-[#EF4444]/15 blur-3xl" />
-        )}
+      {/* Refined Crimson Welcome Banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#7F1D1D] via-[#991B1B] to-[#6B0F1A] p-6 text-white shadow-md shadow-crimson-950/15 sm:p-7">
+        <div className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-white/10 blur-3xl" />
         <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span
-                className={`text-xs font-bold tracking-wider uppercase ${
-                  isAdmin
-                    ? 'text-rose-200'
-                    : 'inline-flex items-center gap-1.5 rounded-full bg-[#DC2626]/25 px-2.5 py-0.5 text-[11px] text-red-200 ring-1 ring-[#DC2626]/40'
-                }`}
-              >
-                {!isAdmin && <span className="h-1.5 w-1.5 rounded-full bg-[#EF4444]" />}
-                {isAdmin ? 'Landlord Overview' : 'MoraStay Resident Hub'}
+              <span className="text-xs font-semibold tracking-wider text-rose-200 uppercase">
+                {isAdmin ? 'Landlord Overview' : 'Resident Overview'}
               </span>
               {isAdmin ? (
                 <Link
@@ -267,7 +247,7 @@ export function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setTenantTab('safety')}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25"
                 >
                   <Award className="h-3 w-3 text-amber-300" />
                   Trust Score {trustScore?.composite_trust_score ?? 90}/100
@@ -277,7 +257,7 @@ export function DashboardPage() {
             <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
               Welcome back, {user?.full_name.split(' ')[0]}
             </h1>
-            <p className="mt-1 max-w-xl text-sm text-stone-200/90">
+            <p className="mt-1 max-w-xl text-sm text-rose-100/85">
               {isAdmin
                 ? 'Live summary of occupancy, monthly rent collection, leases, and maintenance.'
                 : 'Your room overview, bills, inspections, house rules, and residence safety hub — all in one place.'}
@@ -295,11 +275,7 @@ export function DashboardPage() {
             </Link>
             <Link
               to={isAdmin ? '/invoices' : '/maintenance'}
-              className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition ${
-                isAdmin
-                  ? 'bg-white/15 ring-1 ring-white/25 hover:bg-white/25'
-                  : 'bg-[#DC2626] shadow-sm shadow-black/25 hover:bg-[#B91C1C]'
-              }`}
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25"
             >
               {isAdmin ? (
                 <>
@@ -332,13 +308,13 @@ export function DashboardPage() {
                 onClick={() => setTenantTab(id)}
                 className={`group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-all ${
                   active
-                    ? 'border border-[#DC2626] bg-gradient-to-r from-[#1E1B1B] via-[#261617] to-[#3A1214] text-white shadow-sm'
-                    : 'border border-[#EFE0E0] bg-white hover:border-[#DC2626]/60'
+                    ? 'border border-crimson-700 bg-gradient-to-r from-[#7F1D1D] via-[#991B1B] to-[#6B0F1A] text-white shadow-sm'
+                    : 'border border-[#EFE0E0] bg-white hover:border-crimson-300'
                 }`}
               >
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
-                    active ? 'bg-[#DC2626] text-white' : `${iconBg} ring-1 ring-black/5`
+                    active ? 'bg-white/15 text-white ring-1 ring-white/25' : `${iconBg} ring-1 ring-black/5`
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -353,7 +329,7 @@ export function DashboardPage() {
                   </p>
                   <p
                     className={`mt-0.5 truncate text-[11px] font-medium leading-tight ${
-                      active ? 'text-stone-300' : 'text-[#6B4B4B]'
+                      active ? 'text-rose-100/85' : 'text-[#6B4B4B]'
                     }`}
                   >
                     {subtitle}
@@ -396,18 +372,14 @@ export function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setTenantTab(topAlertTenantTab)}
-                    className="rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#B91C1C]"
+                    className="rounded-lg bg-crimson-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-crimson-700"
                   >
                     {topAlert.action_label}
                   </button>
                 ) : (
                   <Link
                     to={topAlert.action_to}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold text-white transition ${
-                      isAdmin
-                        ? 'bg-crimson-600 hover:bg-crimson-700'
-                        : 'bg-[#DC2626] hover:bg-[#B91C1C]'
-                    }`}
+                    className="rounded-lg bg-crimson-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-crimson-700"
                   >
                     {topAlert.action_label}
                   </Link>
@@ -498,7 +470,7 @@ export function DashboardPage() {
           ) : (
             <>
               <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-[#EFE0E0] border-t-2 border-t-[#DC2626] bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-[#EFE0E0] bg-white p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold tracking-wide text-[#7C5A5A] uppercase">
                       My Room
@@ -517,12 +489,12 @@ export function DashboardPage() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#EFE0E0] border-t-2 border-t-[#DC2626] bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-[#EFE0E0] bg-white p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold tracking-wide text-[#7C5A5A] uppercase">
                       Monthly Package
                     </p>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-crimson-50 text-crimson-700">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-crimson-700">
                       <FileSignature className="h-4 w-4" />
                     </span>
                   </div>
@@ -532,7 +504,7 @@ export function DashboardPage() {
                   <p className="mt-1 text-xs text-[#6B4B4B]">Rent + assigned utilities</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#EFE0E0] border-t-2 border-t-[#DC2626] bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-[#EFE0E0] bg-white p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold tracking-wide text-[#7C5A5A] uppercase">
                       Balance Due
@@ -549,7 +521,7 @@ export function DashboardPage() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#EFE0E0] border-t-2 border-t-[#DC2626] bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-[#EFE0E0] bg-white p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold tracking-wide text-[#7C5A5A] uppercase">
                       Open Tickets
@@ -589,7 +561,7 @@ export function DashboardPage() {
                     <>
                       <div
                         style={{ width: `${(kpis.occupied_rooms / kpis.total_rooms) * 100}%` }}
-                        className={isAdmin ? 'bg-crimson-600 transition-all' : 'bg-[#DC2626] transition-all'}
+                        className="bg-crimson-600 transition-all"
                       />
                       <div
                         style={{ width: `${(kpis.available_rooms / kpis.total_rooms) * 100}%` }}
@@ -683,9 +655,7 @@ export function DashboardPage() {
                     onClick={() => setActivityTab('leases')}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       activityTab === 'leases'
-                        ? isAdmin
-                          ? 'bg-crimson-600 text-white shadow-xs'
-                          : 'bg-[#DC2626] text-white shadow-xs'
+                        ? 'bg-crimson-600 text-white shadow-xs'
                         : 'text-[#6B4B4B] hover:text-crimson-700'
                     }`}
                   >
@@ -696,9 +666,7 @@ export function DashboardPage() {
                     onClick={() => setActivityTab('maintenance')}
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       activityTab === 'maintenance'
-                        ? isAdmin
-                          ? 'bg-crimson-600 text-white shadow-xs'
-                          : 'bg-[#DC2626] text-white shadow-xs'
+                        ? 'bg-crimson-600 text-white shadow-xs'
                         : 'text-[#6B4B4B] hover:text-crimson-700'
                     }`}
                   >

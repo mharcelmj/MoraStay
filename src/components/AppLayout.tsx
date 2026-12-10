@@ -189,7 +189,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
     navigate('/login');
   };
 
-  const SidebarContent = isAdmin ? (
+  const SidebarContent = (
     <div className="flex h-full flex-col bg-gradient-to-b from-[#6B0F1A] via-[#530A13] to-[#34060B] text-white">
       {/* Brand Header */}
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
@@ -206,7 +206,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
               MoraStay
             </p>
             <p className="text-[10px] font-medium tracking-wider text-rose-200/80 uppercase">
-              Admin Operations
+              {isAdmin ? 'Admin Operations' : 'Resident Portal'}
             </p>
           </div>
         </div>
@@ -309,138 +309,6 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
         </div>
       </div>
     </div>
-  ) : (
-    /* Tenant Resident Portal Sidebar — Sleek Dark Charcoal (#1E1B1B) & Bright Red (#DC2626) */
-    <div className="tenant-sidebar flex h-full flex-col">
-      {/* Sharp Bright Red Top Accent Bar */}
-      <div className="h-1 w-full bg-gradient-to-r from-[#DC2626] via-[#EF4444] to-[#B91C1C]" />
-
-      {/* Brand Header */}
-      <div className="tenant-sidebar-divider flex items-center justify-between border-b px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F5F4F0] ring-2 ring-[#DC2626]/40 shadow-xs">
-            <img
-              src="/morastay-logo.jpg"
-              alt="MoraStay logo"
-              className="h-full w-full scale-[1.35] object-cover"
-            />
-          </div>
-          <div className="min-w-0">
-            <p className="font-display text-lg font-extrabold leading-tight tracking-tight text-white">
-              MoraStay
-            </p>
-            <p className="text-[10px] font-bold tracking-wider text-red-400 uppercase">
-              Resident Portal
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(false)}
-          className="tenant-nav-link rounded-lg p-1.5 lg:hidden"
-          aria-label="Close navigation"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
-      {/* Streamlined Tenant Navigation (Residence & Safety lives inside Dashboard) */}
-      <nav
-        className="flex-1 space-y-4 overflow-y-auto px-3.5 py-4"
-        aria-label="Main navigation"
-      >
-        {navGroups.map((group) => {
-          const visibleItems = group.items.filter((i) => i.show);
-          if (visibleItems.length === 0) return null;
-          return (
-            <div key={group.heading}>
-              <p className="tenant-sidebar-heading mb-1.5 px-3 text-[10px] font-extrabold tracking-wider uppercase">
-                {group.heading}
-              </p>
-              <div className="space-y-1">
-                {visibleItems.map(({ to, label, icon: Icon, badge, matchPaths }) => {
-                  const isCustomActive = matchPaths
-                    ? matchPaths.includes(location.pathname)
-                    : location.pathname === to;
-                  return (
-                    <NavLink
-                      key={to}
-                      to={to}
-                      onClick={() => setMobileOpen(false)}
-                      className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                        isCustomActive
-                          ? 'tenant-nav-active font-semibold'
-                          : 'tenant-nav-link'
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-3">
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{label}</span>
-                      </span>
-                      {badge && badge > 0 ? (
-                        <span
-                          className={`inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
-                            isCustomActive
-                              ? 'bg-white/25 text-white'
-                              : 'bg-[#DC2626] text-white'
-                          }`}
-                        >
-                          {badge}
-                        </span>
-                      ) : null}
-                    </NavLink>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </nav>
-
-      {/* Tenant User Card & Sign Out */}
-      <div className="tenant-sidebar-divider border-t p-3.5">
-        <div className="tenant-user-card rounded-2xl p-3">
-          <NavLink
-            to="/profile"
-            onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2.5 rounded-lg transition hover:opacity-90"
-          >
-            <UserAvatar
-              name={user?.full_name ?? 'User'}
-              avatarUrl={user?.avatar_url}
-              role={user?.role}
-              size="sm"
-              className="bg-white/15 text-white"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-1.5">
-                <p
-                  className="truncate text-[13px] font-semibold text-white"
-                  title={user?.full_name}
-                >
-                  {user?.full_name}
-                </p>
-                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#DC2626]/25 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-red-300 uppercase ring-1 ring-[#DC2626]/40">
-                  <ShieldCheck className="h-2.5 w-2.5" />
-                  Resident
-                </span>
-              </div>
-              <p className="truncate text-[11px] text-stone-400" title={user?.email}>
-                {user?.email}
-              </p>
-            </div>
-          </NavLink>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="tenant-signout-btn mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
-        </div>
-      </div>
-    </div>
   );
 
   return (
@@ -487,23 +355,14 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
                 MoraStay
               </span>
             </div>
-            {isAdmin ? (
-              <div className="hidden items-center gap-2 text-[13px] font-medium text-[#755353] lg:flex">
-                <span className="h-2 w-2 rounded-full bg-crimson-600" />
-                <span>Boarding House Operations Portal</span>
-                <span className="text-[#D4B4B4]">•</span>
-                <span>Live Property Management</span>
-              </div>
-            ) : (
-              <div className="hidden items-center gap-2.5 text-[13px] font-medium text-[#755353] lg:flex">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1E1B1B] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs ring-1 ring-white/10">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#EF4444]" />
-                  Resident Portal
-                </span>
-                <span className="text-[#D4B4B4]">•</span>
-                <span>MoraStay Living &amp; Safety Hub</span>
-              </div>
-            )}
+            <div className="hidden items-center gap-2 text-[13px] font-medium text-[#755353] lg:flex">
+              <span className="h-2 w-2 rounded-full bg-crimson-600" />
+              <span>
+                {isAdmin ? 'Boarding House Operations Portal' : 'MoraStay Resident Portal'}
+              </span>
+              <span className="text-[#D4B4B4]">•</span>
+              <span>{isAdmin ? 'Live Property Management' : 'Living & Safety Hub'}</span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
