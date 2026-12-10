@@ -575,21 +575,13 @@ export function DashboardPage() {
             {/* Left Column: Occupancy Summary + Recent Invoices */}
             <div className="space-y-6 lg:col-span-7">
               <div className="rounded-2xl border border-[#EFE0E0] bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="font-display text-base font-bold text-[#1F1212]">
-                      Room Occupancy
-                    </h2>
-                    <p className="text-xs text-[#6B4B4B]">
-                      {kpis.total_rooms} total units across the residence
-                    </p>
-                  </div>
-                  <Link
-                    to="/room-map"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-crimson-700 hover:underline"
-                  >
-                    Open Room Map <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                <div>
+                  <h2 className="font-display text-base font-bold text-[#1F1212]">
+                    Room Occupancy
+                  </h2>
+                  <p className="text-xs text-[#6B4B4B]">
+                    {kpis.total_rooms} total units across the residence
+                  </p>
                 </div>
 
                 <div className="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-[#F5E6E6]">
