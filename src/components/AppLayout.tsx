@@ -310,15 +310,15 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
       </div>
     </div>
   ) : (
-    /* Tenant Resident Portal Sidebar — Distinct Warm Blush-Rose & Ruby-Scarlet Red UI */
+    /* Tenant Resident Portal Sidebar — Sleek Dark Charcoal (#1E1B1B) & Bright Red (#DC2626) */
     <div className="tenant-sidebar flex h-full flex-col">
-      {/* Vibrant Ruby Top Accent Bar */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-[#FB7185]" />
+      {/* Sharp Bright Red Top Accent Bar */}
+      <div className="h-1 w-full bg-gradient-to-r from-[#DC2626] via-[#EF4444] to-[#B91C1C]" />
 
       {/* Brand Header */}
       <div className="tenant-sidebar-divider flex items-center justify-between border-b px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F5F4F0] ring-2 ring-[#F43F5E]/30 shadow-xs">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F5F4F0] ring-2 ring-[#DC2626]/40 shadow-xs">
             <img
               src="/morastay-logo.jpg"
               alt="MoraStay logo"
@@ -326,10 +326,10 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
             />
           </div>
           <div className="min-w-0">
-            <p className="font-display text-lg font-extrabold leading-tight tracking-tight text-[#881337] dark:text-[#fde8ec]">
+            <p className="font-display text-lg font-extrabold leading-tight tracking-tight text-white">
               MoraStay
             </p>
-            <p className="text-[10px] font-bold tracking-wider text-[#E11D48] dark:text-[#fb7185] uppercase">
+            <p className="text-[10px] font-bold tracking-wider text-red-400 uppercase">
               Resident Portal
             </p>
           </div>
@@ -382,7 +382,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
                           className={`inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
                             isCustomActive
                               ? 'bg-white/25 text-white'
-                              : 'bg-[#E11D48] text-white'
+                              : 'bg-[#DC2626] text-white'
                           }`}
                         >
                           {badge}
@@ -399,7 +399,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
 
       {/* Tenant User Card & Sign Out */}
       <div className="tenant-sidebar-divider border-t p-3.5">
-        <div className="tenant-user-card rounded-2xl p-3 shadow-xs">
+        <div className="tenant-user-card rounded-2xl p-3">
           <NavLink
             to="/profile"
             onClick={() => setMobileOpen(false)}
@@ -410,21 +410,22 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
               avatarUrl={user?.avatar_url}
               role={user?.role}
               size="sm"
+              className="bg-white/15 text-white"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1.5">
                 <p
-                  className="truncate text-[13px] font-bold text-[#1F1212]"
+                  className="truncate text-[13px] font-semibold text-white"
                   title={user?.full_name}
                 >
                   {user?.full_name}
                 </p>
-                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-50 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-rose-800 uppercase ring-1 ring-rose-200">
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#DC2626]/25 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-red-300 uppercase ring-1 ring-[#DC2626]/40">
                   <ShieldCheck className="h-2.5 w-2.5" />
                   Resident
                 </span>
               </div>
-              <p className="truncate text-[11px] text-[#7C5A5A]" title={user?.email}>
+              <p className="truncate text-[11px] text-stone-400" title={user?.email}>
                 {user?.email}
               </p>
             </div>
@@ -432,7 +433,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="tenant-signout-btn mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition"
+            className="tenant-signout-btn mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -443,7 +444,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
   );
 
   return (
-    <div className={`flex min-h-screen w-full ${isAdmin ? 'bg-[#FAF6F6]' : 'bg-[#FFF8F8]'}`}>
+    <div className="flex min-h-screen w-full bg-[#FAF6F6]">
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 shrink-0 lg:block">
         {SidebarContent}
@@ -464,11 +465,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-72">
         {/* Top Mobile / Context Header */}
-        <header
-          className={`sticky top-0 z-20 flex items-center justify-between border-b bg-white/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-7 ${
-            isAdmin ? 'border-[#EFE0E0]' : 'border-rose-200/80'
-          }`}
-        >
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#EFE0E0] bg-white/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-7">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -499,8 +496,9 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
               </div>
             ) : (
               <div className="hidden items-center gap-2.5 text-[13px] font-medium text-[#755353] lg:flex">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#E11D48] to-[#BE123C] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
-                  Resident Home Portal
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1E1B1B] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs ring-1 ring-white/10">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#EF4444]" />
+                  Resident Portal
                 </span>
                 <span className="text-[#D4B4B4]">•</span>
                 <span>MoraStay Living &amp; Safety Hub</span>

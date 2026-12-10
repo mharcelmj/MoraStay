@@ -253,7 +253,7 @@ export function SafetyTrustPage({
           <div className="inline-flex rounded-xl border border-[#ECD6D6] bg-white p-1">
             <span
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white ${
-                isAdmin ? 'bg-crimson-600' : 'bg-[#E11D48]'
+                isAdmin ? 'bg-crimson-600' : 'bg-[#DC2626]'
               }`}
             >
               <Award className="h-3.5 w-3.5" />
@@ -314,7 +314,7 @@ export function SafetyTrustPage({
         className={`relative flex min-h-[196px] items-center overflow-hidden rounded-2xl p-6 text-white shadow-lg shadow-crimson-950/20 sm:p-8 ${
           isAdmin
             ? 'bg-gradient-to-br from-[#7F1D1D] via-[#6B0F1A] to-[#3B060D]'
-            : 'bg-gradient-to-br from-[#E11D48] via-[#BE123C] to-[#881337]'
+            : 'bg-gradient-to-br from-[#1E1B1B] via-[#2B1516] to-[#991B1B]'
         }`}
       >
         <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12">

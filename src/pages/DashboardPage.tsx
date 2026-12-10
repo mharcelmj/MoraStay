@@ -183,41 +183,76 @@ export function DashboardPage() {
   const tenantTabs: Array<{
     id: TenantDashboardTab;
     label: string;
+    subtitle: string;
     icon: React.ComponentType<{ className?: string }>;
+    iconBg: string;
   }> = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'inspections', label: 'Inspections', icon: ClipboardCheck },
-    { id: 'rules', label: 'House Rules', icon: BookOpenCheck },
-    { id: 'safety', label: 'Safety & Trust', icon: Award },
-    { id: 'emergency', label: 'Emergency Hub', icon: ShieldAlert },
+    {
+      id: 'overview',
+      label: 'Overview',
+      subtitle: myRoom ? `Room ${myRoom.room_number} & Bills` : 'Room & Bills',
+      icon: LayoutDashboard,
+      iconBg: 'bg-crimson-50 text-crimson-700',
+    },
+    {
+      id: 'inspections',
+      label: 'Inspections',
+      subtitle: `${trustScore?.inspection_pass_pct ?? 100}% Pass Rate`,
+      icon: ClipboardCheck,
+      iconBg: 'bg-crimson-50 text-crimson-700',
+    },
+    {
+      id: 'rules',
+      label: 'House Rules',
+      subtitle: 'Policies & Nudge',
+      icon: BookOpenCheck,
+      iconBg: 'bg-amber-50 text-amber-700',
+    },
+    {
+      id: 'safety',
+      label: 'Safety & Trust',
+      subtitle: `Trust ${trustScore?.composite_trust_score ?? 90}/100`,
+      icon: Award,
+      iconBg: 'bg-emerald-50 text-emerald-700',
+    },
+    {
+      id: 'emergency',
+      label: 'Emergency Hub',
+      subtitle: '24/7 SOS Hotlines',
+      icon: ShieldAlert,
+      iconBg: 'bg-crimson-100 text-crimson-800',
+    },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Role-Distinct Red Welcome Banner */}
+      {/* Role-Distinct Welcome Banner */}
       <section
-        className={`relative overflow-hidden p-6 text-white shadow-md sm:p-7 ${
+        className={`relative overflow-hidden rounded-2xl p-6 text-white shadow-md sm:p-7 ${
           isAdmin
-            ? 'rounded-2xl bg-gradient-to-r from-[#7F1D1D] via-[#991B1B] to-[#6B0F1A] shadow-crimson-950/15'
-            : 'rounded-3xl bg-gradient-to-r from-[#E11D48] via-[#DC2626] to-[#B91C1C] shadow-rose-900/20'
+            ? 'bg-gradient-to-r from-[#7F1D1D] via-[#991B1B] to-[#6B0F1A] shadow-crimson-950/15'
+            : 'bg-gradient-to-r from-[#1E1B1B] via-[#2B1516] to-[#991B1B] shadow-black/25'
         }`}
       >
         <div
           className={`pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full blur-3xl ${
-            isAdmin ? 'bg-white/10' : 'bg-amber-300/25'
+            isAdmin ? 'bg-white/10' : 'bg-[#DC2626]/35'
           }`}
         />
         {!isAdmin && (
-          <div className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-rose-300/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-[#EF4444]/15 blur-3xl" />
         )}
         <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <span
                 className={`text-xs font-bold tracking-wider uppercase ${
-                  isAdmin ? 'text-rose-200' : 'rounded-full bg-black/20 px-2.5 py-0.5 text-[11px] text-rose-100'
+                  isAdmin
+                    ? 'text-rose-200'
+                    : 'inline-flex items-center gap-1.5 rounded-full bg-[#DC2626]/25 px-2.5 py-0.5 text-[11px] text-red-200 ring-1 ring-[#DC2626]/40'
                 }`}
               >
+                {!isAdmin && <span className="h-1.5 w-1.5 rounded-full bg-[#EF4444]" />}
                 {isAdmin ? 'Landlord Overview' : 'MoraStay Resident Hub'}
               </span>
               {isAdmin ? (
@@ -232,7 +267,7 @@ export function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setTenantTab('safety')}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-0.5 text-[11px] font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20"
                 >
                   <Award className="h-3 w-3 text-amber-300" />
                   Trust Score {trustScore?.composite_trust_score ?? 90}/100
@@ -242,7 +277,7 @@ export function DashboardPage() {
             <h1 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
               Welcome back, {user?.full_name.split(' ')[0]}
             </h1>
-            <p className="mt-1 max-w-xl text-sm text-rose-100/90">
+            <p className="mt-1 max-w-xl text-sm text-stone-200/90">
               {isAdmin
                 ? 'Live summary of occupancy, monthly rent collection, leases, and maintenance.'
                 : 'Your room overview, bills, inspections, house rules, and residence safety hub — all in one place.'}
@@ -260,7 +295,11 @@ export function DashboardPage() {
             </Link>
             <Link
               to={isAdmin ? '/invoices' : '/maintenance'}
-              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25"
+              className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition ${
+                isAdmin
+                  ? 'bg-white/15 ring-1 ring-white/25 hover:bg-white/25'
+                  : 'bg-[#DC2626] shadow-sm shadow-black/25 hover:bg-[#B91C1C]'
+              }`}
             >
               {isAdmin ? (
                 <>
@@ -278,28 +317,64 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Tenant Integrated Residence & Safety Dashboard Tabs */}
+      {/* Prominent Full-Width Resident Dashboard Hub Cards */}
       {!isAdmin && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#F5D0D8] bg-white p-1.5 shadow-xs">
-          {tenantTabs.map(({ id, label, icon: Icon }) => {
+        <section
+          aria-label="Resident dashboard sections"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+        >
+          {tenantTabs.map(({ id, label, subtitle, icon: Icon, iconBg }) => {
             const active = tenantTab === id;
             return (
               <button
                 key={id}
                 type="button"
                 onClick={() => setTenantTab(id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-[13px] ${
+                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left transition-all ${
                   active
-                    ? 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] text-white shadow-sm'
-                    : 'text-[#6B4B4B] hover:bg-rose-50 hover:text-crimson-700'
+                    ? 'border-2 border-[#DC2626] bg-gradient-to-br from-[#1E1B1B] via-[#261617] to-[#3A1214] text-white shadow-md shadow-black/20'
+                    : 'border border-[#EFE0E0] bg-white hover:border-[#DC2626]/60 hover:shadow-sm'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{label}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
+                      active
+                        ? 'bg-[#DC2626] text-white shadow-xs'
+                        : `${iconBg} ring-1 ring-black/5`
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  {active ? (
+                    <span className="rounded-full bg-[#DC2626]/30 px-2 py-0.5 text-[10px] font-bold tracking-wide text-red-200 uppercase ring-1 ring-[#DC2626]/50">
+                      Viewing
+                    </span>
+                  ) : (
+                    <ArrowRight className="h-4 w-4 text-[#856262] transition group-hover:translate-x-0.5 group-hover:text-crimson-700" />
+                  )}
+                </div>
+
+                <div className="mt-3">
+                  <p
+                    className={`font-display text-sm font-extrabold leading-tight ${
+                      active ? 'text-white' : 'text-[#1F1212]'
+                    }`}
+                  >
+                    {label}
+                  </p>
+                  <p
+                    className={`mt-0.5 truncate text-xs font-medium ${
+                      active ? 'text-stone-300' : 'text-[#6B4B4B]'
+                    }`}
+                  >
+                    {subtitle}
+                  </p>
+                </div>
               </button>
             );
           })}
-        </div>
+        </section>
       )}
 
       {/* Tenant Embedded Residence & Safety Views */}
@@ -333,7 +408,7 @@ export function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setTenantTab(topAlertTenantTab)}
-                    className="rounded-lg bg-[#E11D48] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#BE123C]"
+                    className="rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#B91C1C]"
                   >
                     {topAlert.action_label}
                   </button>
@@ -343,7 +418,7 @@ export function DashboardPage() {
                     className={`rounded-lg px-3 py-1.5 text-xs font-bold text-white transition ${
                       isAdmin
                         ? 'bg-crimson-600 hover:bg-crimson-700'
-                        : 'bg-[#E11D48] hover:bg-[#BE123C]'
+                        : 'bg-[#DC2626] hover:bg-[#B91C1C]'
                     }`}
                   >
                     {topAlert.action_label}
@@ -435,12 +510,12 @@ export function DashboardPage() {
           ) : (
             <>
               <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-[#F5D0D8] border-t-2 border-t-[#E11D48] bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-[#EFE0E0] border-t-2 border-t-[#DC2626] bg-white p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold tracking-wide text-[#7C5A5A] uppercase">
                       My Room
                     </p>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-crimson-50 text-crimson-700">
                       <DoorOpen className="h-4 w-4" />
                     </span>
                   </div>
@@ -454,12 +529,12 @@ export function DashboardPage() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#F5D0D8] border-t-2 border-t-[#E11D48] bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-[#EFE0E0] border-t-2 border-t-[#DC2626] bg-white p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold tracking-wide text-[#7C5A5A] uppercase">
                       Monthly Package
                     </p>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-crimson-50 text-crimson-700">
                       <FileSignature className="h-4 w-4" />
                     </span>
                   </div>
@@ -469,7 +544,7 @@ export function DashboardPage() {
                   <p className="mt-1 text-xs text-[#6B4B4B]">Rent + assigned utilities</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#F5D0D8] border-t-2 border-t-[#E11D48] bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-[#EFE0E0] border-t-2 border-t-[#DC2626] bg-white p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold tracking-wide text-[#7C5A5A] uppercase">
                       Balance Due
@@ -486,7 +561,7 @@ export function DashboardPage() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#F5D0D8] border-t-2 border-t-[#E11D48] bg-white p-5 shadow-xs">
+                <div className="rounded-2xl border border-[#EFE0E0] border-t-2 border-t-[#DC2626] bg-white p-5 shadow-xs">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold tracking-wide text-[#7C5A5A] uppercase">
                       Open Tickets
@@ -499,89 +574,6 @@ export function DashboardPage() {
                     {myOpenTickets}
                   </p>
                   <p className="mt-1 text-xs text-[#6B4B4B]">Active maintenance requests</p>
-                </div>
-              </section>
-
-              {/* Residence & Safety Quick-Access Hub (Embedded for Tenants) */}
-              <section className="rounded-2xl border border-[#F5D0D8] bg-white p-5 shadow-xs">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-base font-bold text-[#1F1212]">
-                      Residence &amp; Safety Hub
-                    </h2>
-                    <p className="text-xs text-[#6B4B4B]">
-                      Open room inspections, boarding house rules, trust score, and emergency hotlines right here.
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-800 ring-1 ring-rose-200">
-                    <Award className="h-3.5 w-3.5" />
-                    Trust {trustScore?.composite_trust_score ?? 90}/100
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={() => setTenantTab('inspections')}
-                    className="group flex flex-col justify-between rounded-xl border border-[#EFE0E0] bg-[#FCF9F9] p-4 text-left transition hover:border-crimson-300 hover:bg-crimson-50/40"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-700 ring-1 ring-rose-200">
-                        <ClipboardCheck className="h-4 w-4" />
-                      </span>
-                      <ArrowRight className="h-4 w-4 text-[#856262] transition group-hover:translate-x-0.5 group-hover:text-crimson-700" />
-                    </div>
-                    <div className="mt-3">
-                      <p className="font-display text-sm font-bold text-[#1F1212]">
-                        Room Inspections
-                      </p>
-                      <p className="mt-0.5 text-xs text-[#6B4B4B]">
-                        View move-in, routine &amp; move-out condition logs ({trustScore?.inspection_pass_pct ?? 100}% pass rate).
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setTenantTab('rules')}
-                    className="group flex flex-col justify-between rounded-xl border border-[#EFE0E0] bg-[#FCF9F9] p-4 text-left transition hover:border-crimson-300 hover:bg-crimson-50/40"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200">
-                        <BookOpenCheck className="h-4 w-4" />
-                      </span>
-                      <ArrowRight className="h-4 w-4 text-[#856262] transition group-hover:translate-x-0.5 group-hover:text-crimson-700" />
-                    </div>
-                    <div className="mt-3">
-                      <p className="font-display text-sm font-bold text-[#1F1212]">
-                        House Rules &amp; Quiet Nudge
-                      </p>
-                      <p className="mt-0.5 text-xs text-[#6B4B4B]">
-                        Read residence policies, acknowledge guidelines, or send an anonymous quiet nudge.
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setTenantTab('safety')}
-                    className="group flex flex-col justify-between rounded-xl border border-[#EFE0E0] bg-[#FCF9F9] p-4 text-left transition hover:border-crimson-300 hover:bg-crimson-50/40"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
-                        <ShieldAlert className="h-4 w-4" />
-                      </span>
-                      <ArrowRight className="h-4 w-4 text-[#856262] transition group-hover:translate-x-0.5 group-hover:text-crimson-700" />
-                    </div>
-                    <div className="mt-3">
-                      <p className="font-display text-sm font-bold text-[#1F1212]">
-                        Safety &amp; Emergency Hub
-                      </p>
-                      <p className="mt-0.5 text-xs text-[#6B4B4B]">
-                        Verified safety checklist ({trustScore?.safety_checklist_pct ?? 100}%), reviews, exits &amp; 24/7 hotlines.
-                      </p>
-                    </div>
-                  </button>
                 </div>
               </section>
             </>
@@ -617,7 +609,7 @@ export function DashboardPage() {
                     <>
                       <div
                         style={{ width: `${(kpis.occupied_rooms / kpis.total_rooms) * 100}%` }}
-                        className={isAdmin ? 'bg-crimson-600 transition-all' : 'bg-[#E11D48] transition-all'}
+                        className={isAdmin ? 'bg-crimson-600 transition-all' : 'bg-[#DC2626] transition-all'}
                       />
                       <div
                         style={{ width: `${(kpis.available_rooms / kpis.total_rooms) * 100}%` }}
@@ -713,7 +705,7 @@ export function DashboardPage() {
                       activityTab === 'leases'
                         ? isAdmin
                           ? 'bg-crimson-600 text-white shadow-xs'
-                          : 'bg-[#E11D48] text-white shadow-xs'
+                          : 'bg-[#DC2626] text-white shadow-xs'
                         : 'text-[#6B4B4B] hover:text-crimson-700'
                     }`}
                   >
@@ -726,7 +718,7 @@ export function DashboardPage() {
                       activityTab === 'maintenance'
                         ? isAdmin
                           ? 'bg-crimson-600 text-white shadow-xs'
-                          : 'bg-[#E11D48] text-white shadow-xs'
+                          : 'bg-[#DC2626] text-white shadow-xs'
                         : 'text-[#6B4B4B] hover:text-crimson-700'
                     }`}
                   >

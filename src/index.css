@@ -64,97 +64,97 @@
 }
 
 /* ============================================================================
-   TENANT RESIDENT PORTAL — DISTINCT RUBY & BLUSH-ROSE RED THEME
+   TENANT RESIDENT PORTAL — SLEEK DARK CHARCOAL & BRIGHT RED (#DC2626) THEME
    (Visually distinct from Admin's deep oxblood/burgundy command center)
    ============================================================================ */
 .tenant-sidebar {
-  background: linear-gradient(180deg, #fff6f7 0%, #ffedf0 58%, #ffe2e7 100%);
-  border-right: 1px solid #f7cdd5;
-  color: #4c1120;
+  background: linear-gradient(180deg, #1e1b1b 0%, #171414 60%, #110f0f 100%);
+  border-right: 1px solid #2c2626;
+  color: #f5f2f2;
 }
 
 .tenant-sidebar-divider {
-  border-color: #f5ccd4;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .tenant-sidebar-heading {
-  color: #b83b56;
+  color: #a39b9b;
 }
 
 .tenant-nav-link {
-  color: #5c192a;
+  color: #e4dede;
 }
 
 .tenant-nav-link:hover {
-  background-color: rgba(225, 29, 72, 0.1);
-  color: #9f1239;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 
 .tenant-nav-active {
-  background: linear-gradient(90deg, #e11d48 0%, #be123c 100%);
+  background: linear-gradient(90deg, #dc2626 0%, #b91c1c 100%);
   color: #ffffff;
-  box-shadow: 0 6px 14px -4px rgba(225, 29, 72, 0.35);
+  box-shadow: 0 6px 16px -4px rgba(220, 38, 38, 0.45);
 }
 
 .tenant-user-card {
-  background-color: rgba(255, 255, 255, 0.9);
-  border: 1px solid #f5ccd4;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .tenant-signout-btn {
-  background-color: rgba(225, 29, 72, 0.09);
-  color: #9f1239;
-  border: 1px solid #f5bec9;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #f5f2f2;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .tenant-signout-btn:hover {
-  background-color: #e11d48;
-  border-color: #e11d48;
+  background-color: #dc2626;
+  border-color: #dc2626;
   color: #ffffff;
 }
 
 html.dark .tenant-sidebar {
-  background: linear-gradient(180deg, #241016 0%, #1c0c11 58%, #15080c 100%) !important;
-  border-right-color: #451b28 !important;
-  color: #fde8ec !important;
+  background: linear-gradient(180deg, #1b1818 0%, #141212 60%, #0e0c0c 100%) !important;
+  border-right-color: #2b2424 !important;
+  color: #f5f2f2 !important;
 }
 
 html.dark .tenant-sidebar-divider {
-  border-color: rgba(244, 63, 94, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 html.dark .tenant-sidebar-heading {
-  color: #fb7185 !important;
+  color: #a39b9b !important;
 }
 
 html.dark .tenant-nav-link {
-  color: #f3cfd6 !important;
+  color: #e4dede !important;
 }
 
 html.dark .tenant-nav-link:hover {
-  background-color: rgba(244, 63, 94, 0.16) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
   color: #ffffff !important;
 }
 
 html.dark .tenant-nav-active {
-  background: linear-gradient(90deg, #e11d48 0%, #be123c 100%) !important;
+  background: linear-gradient(90deg, #dc2626 0%, #b91c1c 100%) !important;
   color: #ffffff !important;
 }
 
 html.dark .tenant-user-card {
-  background-color: rgba(244, 63, 94, 0.1) !important;
-  border-color: rgba(244, 63, 94, 0.25) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 html.dark .tenant-signout-btn {
-  background-color: rgba(244, 63, 94, 0.16) !important;
-  color: #fecdd3 !important;
-  border-color: rgba(244, 63, 94, 0.32) !important;
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f2f2 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 html.dark .tenant-signout-btn:hover {
-  background-color: #e11d48 !important;
-  border-color: #e11d48 !important;
+  background-color: #dc2626 !important;
+  border-color: #dc2626 !important;
   color: #ffffff !important;
 }
 
