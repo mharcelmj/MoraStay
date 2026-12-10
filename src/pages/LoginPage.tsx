@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Building2, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Building2, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
 export function LoginPage() {
   const { user, signIn } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -75,7 +77,17 @@ export function LoginPage() {
       </div>
 
       {/* Right Login Form Panel */}
-      <div className="flex items-center justify-center p-6 sm:p-10 lg:col-span-7">
+      <div className="relative flex items-center justify-center p-6 sm:p-10 lg:col-span-7">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-xl border border-[#ECD6D6] bg-white text-[#6B151D] shadow-xs transition hover:bg-crimson-50"
+          title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          {isDark ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4" />}
+        </button>
+
         <div className="w-full max-w-md space-y-6">
           <div>
             <h2 className="font-display text-2xl font-extrabold text-[#1F1212]">

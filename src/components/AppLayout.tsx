@@ -13,14 +13,17 @@ import {
   Map,
   Menu,
   MessageSquare,
+  Moon,
   ReceiptText,
   ShieldCheck,
+  Sun,
   UserCheck,
   Users,
   Wrench,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { fetchUnreadMessageCount } from '../lib/api';
 import { fetchSmartAlerts } from '../lib/alertsEngine';
@@ -43,6 +46,7 @@ interface NavGroup {
 
 export function AppLayout({ children }: { children?: React.ReactNode }) {
   const { user, signOut } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -342,6 +346,16 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#ECD6D6] bg-white text-[#6B151D] transition hover:bg-crimson-50"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDark ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4" />}
+            </button>
+
             <NavLink
               to="/alerts"
               className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#ECD6D6] bg-white text-[#6B151D] transition hover:bg-crimson-50"

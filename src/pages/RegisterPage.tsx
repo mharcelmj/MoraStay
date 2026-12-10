@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, Lock, Mail, Phone, User, UserPlus } from 'lucide-react';
+import { Building2, Lock, Mail, Moon, Phone, Sun, User, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
 export function RegisterPage() {
   const { signUp } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -54,7 +56,17 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#FFF5F5] via-[#FAF6F6] to-[#FCE8E8] p-4 sm:p-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-[#FFF5F5] via-[#FAF6F6] to-[#FCE8E8] p-4 sm:p-8">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-xl border border-[#ECD6D6] bg-white text-[#6B151D] shadow-xs transition hover:bg-crimson-50"
+        title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      >
+        {isDark ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4" />}
+      </button>
+
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-crimson-700 text-white shadow-md shadow-crimson-900/20">

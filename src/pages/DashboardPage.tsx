@@ -172,6 +172,7 @@ export function DashboardPage() {
           <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:flex-nowrap">
             <Link
               to="/room-map"
+              data-hero-cta="light"
               className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#7F1D1D] shadow-sm transition hover:bg-rose-50"
             >
               <Map className="h-4 w-4 shrink-0" />
