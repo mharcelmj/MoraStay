@@ -53,6 +53,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={t.id}
+              data-toast={t.variant}
               className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all ${styles}`}
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />

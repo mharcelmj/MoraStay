@@ -231,6 +231,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
                     <NavLink
                       key={to}
                       to={to}
+                      data-hero-cta={isCustomActive ? 'light' : undefined}
                       onClick={() => setMobileOpen(false)}
                       className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
                         isCustomActive

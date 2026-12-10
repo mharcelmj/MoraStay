@@ -249,6 +249,7 @@ export function ProfilePage() {
               />
               <button
                 type="button"
+                data-hero-cta="light"
                 onClick={() => fileInputRef.current?.click()}
                 className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-crimson-700 shadow-md transition hover:bg-rose-50"
                 title="Upload profile picture"
@@ -293,6 +294,7 @@ export function ProfilePage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              data-hero-cta="light"
               onClick={() => fileInputRef.current?.click()}
               className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#7F1D1D] shadow-xs transition hover:bg-rose-50"
             >

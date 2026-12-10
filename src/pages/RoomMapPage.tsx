@@ -809,15 +809,7 @@ export function RoomMapPage() {
                 </div>
 
                 {/* Blueprint Grid Canvas */}
-                <div
-                  className="p-3.5 sm:p-4"
-                  style={{
-                    backgroundColor: '#FCF8F8',
-                    backgroundImage:
-                      'linear-gradient(to right, rgba(153, 27, 27, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(153, 27, 27, 0.06) 1px, transparent 1px)',
-                    backgroundSize: '24px 24px',
-                  }}
-                >
+                <div className="blueprint-grid-canvas p-3.5 sm:p-4">
                   <div className="relative rounded-2xl border-[3px] border-[#4A1218] bg-white/85 p-3 shadow-inner sm:p-3.5">
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-[72px_1fr_72px]">
                       {/* WEST WING: Main Stairwell / Lobby */}
@@ -972,7 +964,7 @@ export function RoomMapPage() {
                         className="h-full w-full object-cover"
                       />
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                      <div className="absolute right-3 top-3">
+                      <div className="absolute right-3 top-3 rounded-full dark:bg-[#120b0c]/85 dark:backdrop-blur-xs">
                         <StatusBadge value={selectedRoom.visualStatus} />
                       </div>
                       <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between text-white">
