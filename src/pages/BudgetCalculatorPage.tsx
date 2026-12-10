@@ -511,7 +511,7 @@ export function BudgetCalculatorPage() {
                     to="/room-map"
                     className="inline-flex items-center gap-1 text-xs font-bold text-crimson-700 hover:underline"
                   >
-                    See Flooor Map <ArrowRight className="h-3.5 w-3.5" />
+                    See Floor Map <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
                 <div className="mt-3 space-y-2">
