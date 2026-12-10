@@ -356,7 +356,7 @@ export function BudgetCalculatorPage() {
           <section className="space-y-5 rounded-2xl border border-[#EFE0E0] bg-white p-6 shadow-xs lg:col-span-6">
             <div>
               <label className="mb-1.5 block text-xs font-bold text-[#5C3D3D] uppercase">
-                1. Choose a Room
+                1. Chooose a Room
               </label>
               <select
                 value={selectedRoomId}
