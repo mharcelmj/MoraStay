@@ -35,3 +35,21 @@ export function AdminRoute({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>;
 }
+
+export function AdminOrTenantTabRoute({
+  tab,
+  children,
+}: {
+  tab: 'inspections' | 'rules' | 'safety' | 'emergency';
+  children: React.ReactNode;
+}) {
+  const { user, loading } = useAuth();
+
+  if (loading) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role !== 'admin') {
+    return <Navigate to={`/dashboard?tab=${tab}`} replace />;
+  }
+
+  return <>{children}</>;
+}

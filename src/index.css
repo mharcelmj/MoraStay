@@ -64,6 +64,101 @@
 }
 
 /* ============================================================================
+   TENANT RESIDENT PORTAL — DISTINCT RUBY & BLUSH-ROSE RED THEME
+   (Visually distinct from Admin's deep oxblood/burgundy command center)
+   ============================================================================ */
+.tenant-sidebar {
+  background: linear-gradient(180deg, #fff6f7 0%, #ffedf0 58%, #ffe2e7 100%);
+  border-right: 1px solid #f7cdd5;
+  color: #4c1120;
+}
+
+.tenant-sidebar-divider {
+  border-color: #f5ccd4;
+}
+
+.tenant-sidebar-heading {
+  color: #b83b56;
+}
+
+.tenant-nav-link {
+  color: #5c192a;
+}
+
+.tenant-nav-link:hover {
+  background-color: rgba(225, 29, 72, 0.1);
+  color: #9f1239;
+}
+
+.tenant-nav-active {
+  background: linear-gradient(90deg, #e11d48 0%, #be123c 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -4px rgba(225, 29, 72, 0.35);
+}
+
+.tenant-user-card {
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid #f5ccd4;
+}
+
+.tenant-signout-btn {
+  background-color: rgba(225, 29, 72, 0.09);
+  color: #9f1239;
+  border: 1px solid #f5bec9;
+}
+
+.tenant-signout-btn:hover {
+  background-color: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+
+html.dark .tenant-sidebar {
+  background: linear-gradient(180deg, #241016 0%, #1c0c11 58%, #15080c 100%) !important;
+  border-right-color: #451b28 !important;
+  color: #fde8ec !important;
+}
+
+html.dark .tenant-sidebar-divider {
+  border-color: rgba(244, 63, 94, 0.22) !important;
+}
+
+html.dark .tenant-sidebar-heading {
+  color: #fb7185 !important;
+}
+
+html.dark .tenant-nav-link {
+  color: #f3cfd6 !important;
+}
+
+html.dark .tenant-nav-link:hover {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+  color: #ffffff !important;
+}
+
+html.dark .tenant-nav-active {
+  background: linear-gradient(90deg, #e11d48 0%, #be123c 100%) !important;
+  color: #ffffff !important;
+}
+
+html.dark .tenant-user-card {
+  background-color: rgba(244, 63, 94, 0.1) !important;
+  border-color: rgba(244, 63, 94, 0.25) !important;
+}
+
+html.dark .tenant-signout-btn {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+  color: #fecdd3 !important;
+  border-color: rgba(244, 63, 94, 0.32) !important;
+}
+
+html.dark .tenant-signout-btn:hover {
+  background-color: #e11d48 !important;
+  border-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+
+/* ============================================================================
    MORASTAY WARM ESPRESSO-CRIMSON DARK MODE (Applies across all 18 pages)
    ============================================================================ */
 html.dark {
@@ -314,6 +409,8 @@ html.dark .border-crimson-100,
 html.dark .border-crimson-200,
 html.dark .border-crimson-300,
 html.dark .border-rose-200,
+html.dark .border-rose-200\/80,
+html.dark .border-\[\#F5D0D8\],
 html.dark .border-red-300 {
   border-color: rgba(244, 63, 94, 0.35) !important;
 }
@@ -453,7 +550,8 @@ html.dark .text-\[\#7F1D1D\]:not([data-hero-cta="light"]):not([data-hero-cta="li
   color: #fda4af !important;
 }
 
-html.dark .hover\:text-crimson-700:hover {
+html.dark .hover\:text-crimson-700:hover,
+html.dark .group:hover .group-hover\:text-crimson-700 {
   color: #fecdd3 !important;
 }
 

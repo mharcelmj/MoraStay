@@ -37,7 +37,11 @@ import type {
   TenantReview,
 } from '../types/database';
 
-export function SafetyTrustPage() {
+export function SafetyTrustPage({
+  onOpenEmergency,
+}: {
+  onOpenEmergency?: () => void;
+} = {}) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const isAdmin = user?.role === 'admin';
@@ -247,17 +251,32 @@ export function SafetyTrustPage() {
 
         <div className="flex shrink-0 flex-col items-start gap-2.5 sm:items-end">
           <div className="inline-flex rounded-xl border border-[#ECD6D6] bg-white p-1">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-3 py-1.5 text-xs font-bold text-white">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white ${
+                isAdmin ? 'bg-crimson-600' : 'bg-[#E11D48]'
+              }`}
+            >
               <Award className="h-3.5 w-3.5" />
               Trust Score
             </span>
-            <Link
-              to="/emergency"
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[#6B4B4B] transition hover:text-crimson-700"
-            >
-              <ShieldAlert className="h-3.5 w-3.5" />
-              Emergency Hub
-            </Link>
+            {onOpenEmergency ? (
+              <button
+                type="button"
+                onClick={onOpenEmergency}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[#6B4B4B] transition hover:text-crimson-700"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" />
+                Emergency Hub
+              </button>
+            ) : (
+              <Link
+                to="/emergency"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[#6B4B4B] transition hover:text-crimson-700"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" />
+                Emergency Hub
+              </Link>
+            )}
           </div>
           {isAdmin ? (
             <button
@@ -291,7 +310,13 @@ export function SafetyTrustPage() {
       </div>
 
       {/* Composite Trust Score Hero Card */}
-      <section className="relative flex min-h-[196px] items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#7F1D1D] via-[#6B0F1A] to-[#3B060D] p-6 text-white shadow-lg shadow-crimson-950/20 sm:p-8">
+      <section
+        className={`relative flex min-h-[196px] items-center overflow-hidden rounded-2xl p-6 text-white shadow-lg shadow-crimson-950/20 sm:p-8 ${
+          isAdmin
+            ? 'bg-gradient-to-br from-[#7F1D1D] via-[#6B0F1A] to-[#3B060D]'
+            : 'bg-gradient-to-br from-[#E11D48] via-[#BE123C] to-[#881337]'
+        }`}
+      >
         <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12">
           {/* Circular Gauge */}
           <div className="flex items-center gap-6 lg:col-span-5">

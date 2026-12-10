@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
-import { AdminRoute, ProtectedRoute } from './components/RouteGuards';
+import { AdminOrTenantTabRoute, AdminRoute, ProtectedRoute } from './components/RouteGuards';
 import { AppLayout } from './components/AppLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginPage } from './pages/LoginPage';
@@ -49,10 +49,38 @@ export default function App() {
               <Route path="/leases" element={<LeasesPage />} />
               <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/maintenance" element={<MaintenancePage />} />
-              <Route path="/inspections" element={<InspectionsPage />} />
-              <Route path="/safety-trust" element={<SafetyTrustPage />} />
-              <Route path="/emergency" element={<EmergencyHubPage />} />
-              <Route path="/house-rules" element={<HouseRulesPage />} />
+              <Route
+                path="/inspections"
+                element={
+                  <AdminOrTenantTabRoute tab="inspections">
+                    <InspectionsPage />
+                  </AdminOrTenantTabRoute>
+                }
+              />
+              <Route
+                path="/safety-trust"
+                element={
+                  <AdminOrTenantTabRoute tab="safety">
+                    <SafetyTrustPage />
+                  </AdminOrTenantTabRoute>
+                }
+              />
+              <Route
+                path="/emergency"
+                element={
+                  <AdminOrTenantTabRoute tab="emergency">
+                    <EmergencyHubPage />
+                  </AdminOrTenantTabRoute>
+                }
+              />
+              <Route
+                path="/house-rules"
+                element={
+                  <AdminOrTenantTabRoute tab="rules">
+                    <HouseRulesPage />
+                  </AdminOrTenantTabRoute>
+                }
+              />
               <Route path="/budget-calculator" element={<BudgetCalculatorPage />} />
               <Route path="/utility-splitter" element={<UtilitySplitterPage />} />
               <Route path="/messages" element={<MessagesPage />} />
