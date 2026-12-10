@@ -393,7 +393,7 @@ export function DashboardPage() {
                 to="/room-map"
                 className="inline-flex items-center gap-1 text-xs font-bold text-crimson-700 hover:underline"
               >
-                Open Rooom Map <ArrowRight className="h-3.5 w-3.5" />
+                Open Room Map <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
